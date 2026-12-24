@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { ActivityCalendar } from "../../components/activity-calendar";
 import { goalName } from "../../components/goal";
 import { LineChart } from "../../components/line-chart";
@@ -9,10 +9,10 @@ import { Choices, Loading, MonthBars, Notice, Row, Screen, Section, ShareBars, T
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
 import { loadWeighIns, type WeighIn } from "../../lib/measurements";
 import { loadPlanProgress, type PlanGoal } from "../../lib/plan-goals";
-import { estimateOneRepMax, getSbdLift, type SbdLift } from "../../lib/strength";
+import { dotsPoints, estimateOneRepMax, getSbdLift, type SbdLift } from "../../lib/strength";
 import { supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
-import { findRecords, loadTraining, summarizeMonths, type TrainingWorkout } from "../../lib/training";
+import { dotsHistory, findRecords, loadTraining, summarizeMonths, type TrainingWorkout } from "../../lib/training";
 
 const LIFTS: SbdLift[] = ["squat", "bench", "deadlift"];
 const MEASURES = ["workouts", "tonnes", "runKm", "records"] as const;
@@ -22,25 +22,19 @@ interface ProgressData {
     goals: PlanGoal[];
     bodyweight: number | null;
     weighIns: WeighIn[];
-    male: boolean;
+    female: boolean;
 }
 
 async function loadProgressPage(): Promise<ProgressData> {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { workouts: [], goals: [], bodyweight: null, weighIns: [], male: false };
+    if (!user) return { workouts: [], goals: [], bodyweight: null, weighIns: [], female: false };
     const [workouts, plan, profile, weighIns] = await Promise.all([
         loadTraining(),
         loadPlanProgress(),
         supabase.from("profiles").select("bodyweight, gender").eq("id", user.id).maybeSingle(),
         loadWeighIns(user.id),
     ]);
-    return { workouts, goals: plan?.targets ?? [], bodyweight: profile.data?.bodyweight ?? null, weighIns, male: profile.data?.gender === "male" };
-}
-
-function dots(total: number, bodyweight: number) {
-    const [a, b, c, d, e, f] = [47.46178854, 8.472061379, 0.07369410346, -0.002395190333, 0.0000332659846, -0.00000019333];
-    const divisor = a + b * bodyweight + c * bodyweight ** 2 + d * bodyweight ** 3 + e * bodyweight ** 4 + f * bodyweight ** 5;
-    return divisor > 0 ? total * (500 / divisor) : 0;
+    return { workouts, goals: plan?.targets ?? [], bodyweight: profile.data?.bodyweight ?? null, weighIns, female: profile.data?.gender === "female" };
 }
 
 function wilks(total: number, bodyweight: number, male: boolean) {
@@ -64,6 +58,7 @@ export default function Progress() {
     const [year, setYear] = useState(0);
     const [month, setMonth] = useState("");
     const [weighDay, setWeighDay] = useState("");
+    const [dotsMonth, setDotsMonth] = useState("");
 
     const load = useCallback(async () => {
         setFailed(false);
@@ -111,6 +106,8 @@ export default function Progress() {
         };
     }, [data, year]);
 
+    const dots = useMemo(() => data ? dotsHistory(data.workouts, data.weighIns, data.female) : [], [data]);
+
     if (!data || !view) {
         return (
             <Screen title={t("app.nav.progress")}>
@@ -133,6 +130,16 @@ export default function Progress() {
     const target = data.goals.find((goal) => goal.kind === "lift_rm" && goal.target_date >= today && goal.status !== "achieved" && getSbdLift(goal.label) === lift);
     const total = view.best.squat + view.best.bench + view.best.deadlift;
     const weighIn = view.weights.find((item) => item.id === weighDay) ?? view.weights[view.weights.length - 1];
+    const now = dots[dots.length - 1];
+    const then = dots.slice(0, -1).find((item) => item.date === dotsMonth) ?? dots[0];
+    const amount = (value: number) => value.toLocaleString(i18n.language, { maximumFractionDigits: 1 });
+    const change = (value: number) => Math.abs(value) < 0.05 ? "0" : `${value > 0 ? "+" : "−"}${amount(Math.abs(value))}`;
+    const comparison = dots.length > 1 ? [
+        ...LIFTS.map((value) => ({ label: t(`app.progress.${value}`), from: then.lifts[value], to: now.lifts[value] })),
+        { label: t("app.progress.sum"), from: then.total, to: now.total },
+        { label: t("app.progress.weight"), from: then.bodyweight, to: now.bodyweight },
+        { label: "DOTS", from: then.points, to: now.points },
+    ] : [];
     const countSets = (items: { name: string; count: number }[]) => items.map((item) => ({ ...item, label: t("app.today.sets", { count: item.count }) }));
 
     return (
@@ -155,6 +162,37 @@ export default function Progress() {
                 <MonthBars months={view.months.map((item) => ({ date: item.date, value: item[measure] }))} format={showMeasure} selected={month} onSelect={setMonth} />
             </Section>
 
+            {now ? (
+                <Section title={t("app.progress.dots")}>
+                    <Text style={[type.figure, { color: colors.text }]}>{number(now.points, 1)}</Text>
+                    <Text style={[type.small, { color: colors.secondaryText }]}>{dateText(now.date, "MMMM yyyy")}</Text>
+                    {comparison.length ? (
+                        <>
+                            <LineChart
+                                points={dots.map((item) => ({ id: item.date, date: item.date, value: item.points, record: false }))}
+                                selected={{ id: then.date, date: then.date, value: then.points, record: false }}
+                                onSelect={(point) => setDotsMonth(point.id)}
+                                label={t("app.progress.dots_chart", { count: dots.length })}
+                            />
+                            <Text style={[type.small, { color: colors.secondaryText, marginBottom: 8 }]}>{t("app.progress.dots_pick")}</Text>
+                            <View style={[styles.compare, { borderTopColor: colors.border }]}>
+                                <Text style={[type.small, styles.compareName]} />
+                                {[dateText(then.date, "MMM yyyy"), dateText(now.date, "MMM yyyy"), t("app.progress.change")].map((label) => <Text key={label} style={[type.small, styles.compareValue, { color: colors.secondaryText }]}>{label}</Text>)}
+                            </View>
+                            {comparison.map((item) => (
+                                <View key={item.label} style={[styles.compare, { borderTopColor: colors.border }]}>
+                                    <Text style={[type.small, styles.compareName, { color: colors.text }]}>{item.label}</Text>
+                                    <Text style={[type.small, styles.compareValue, { color: colors.text }]}>{amount(item.from)}</Text>
+                                    <Text style={[type.small, styles.compareValue, { color: colors.text }]}>{amount(item.to)}</Text>
+                                    <Text style={[type.small, styles.compareValue, { color: colors.text, fontWeight: "700" }]}>{change(item.to - item.from)}</Text>
+                                </View>
+                            ))}
+                        </>
+                    ) : null}
+                    <Text style={[type.small, { color: colors.secondaryText, marginTop: 12 }]}>{t("app.progress.dots_hint")}</Text>
+                </Section>
+            ) : null}
+
             {data.weighIns.length ? (
                 <Section title={t("app.progress.weight")}>
                     {weighIn ? (
@@ -174,8 +212,8 @@ export default function Progress() {
                     <Text style={[type.small, { color: colors.secondaryText, marginBottom: 8 }]}>{t("app.progress.total_hint")}</Text>
                     {LIFTS.map((value) => <Row key={value} title={t(`app.progress.${value}`)} value={`${number(view.best[value])} kg`} />)}
                     <Row title={t("app.progress.sum")} detail={data.bodyweight ? t("app.progress.ratio", { ratio: number(total / data.bodyweight, 2) }) : null} value={`${number(total)} kg`} />
-                    {data.bodyweight ? <Row title="DOTS" value={number(dots(total, data.bodyweight), 1)} /> : null}
-                    {data.bodyweight ? <Row title="Wilks" value={number(wilks(total, data.bodyweight, data.male), 1)} /> : null}
+                    {data.bodyweight && !now ? <Row title="DOTS" value={number(dotsPoints(total, data.bodyweight, data.female), 1)} /> : null}
+                    {data.bodyweight ? <Row title="Wilks" value={number(wilks(total, data.bodyweight, !data.female), 1)} /> : null}
                 </Section>
             ) : null}
 
@@ -189,3 +227,9 @@ export default function Progress() {
         </Screen>
     );
 }
+
+const styles = StyleSheet.create({
+    compare: { flexDirection: "row", gap: 8, borderTopWidth: 1, paddingVertical: 9 },
+    compareName: { flex: 1.3 },
+    compareValue: { flex: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
+});

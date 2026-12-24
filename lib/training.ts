@@ -1,5 +1,6 @@
 import { getLocalYYYYMMDD } from "./date-utils";
-import { estimateOneRepMax, getSbdLift, type SbdLift } from "./strength";
+import type { WeighIn } from "./measurements";
+import { dotsPoints, estimateOneRepMax, getSbdLift, type SbdLift } from "./strength";
 import { supabase } from "./supabase";
 
 export interface TrainingSet {
@@ -127,4 +128,32 @@ export function summarizeMonths(workouts: TrainingWorkout[], records: TrainingRe
         if (month) month.records += 1;
     }
     return [...months.values()];
+}
+
+export interface DotsMonth {
+    /** First day of the month, yyyy-MM-dd. */
+    date: string;
+    lifts: Record<SbdLift, number>;
+    total: number;
+    bodyweight: number;
+    points: number;
+}
+
+/** How far a weigh-in may be from the middle of the month it stands for. */
+const MAX_WEIGH_IN_GAP_MS = 31 * 24 * 60 * 60 * 1000;
+
+/** DOTS for each month with all three lifts and a weigh-in close enough to be fair, oldest first. */
+export function dotsHistory(workouts: TrainingWorkout[], weighIns: WeighIn[], female: boolean): DotsMonth[] {
+    if (!workouts.length || !weighIns.length) return [];
+    const start = new Date(workouts[0].start_time);
+    const months = summarizeMonths(workouts, [], new Date(start.getFullYear(), start.getMonth(), 1), new Date());
+    return months.flatMap(({ date, lifts }) => {
+        if (!lifts.squat || !lifts.bench || !lifts.deadlift) return [];
+        const middle = Date.parse(`${date.slice(0, 7)}-15`);
+        const gap = (item: WeighIn) => Math.abs(Date.parse(item.measured_on) - middle);
+        const nearest = weighIns.reduce((best, item) => gap(item) < gap(best) ? item : best);
+        if (gap(nearest) > MAX_WEIGH_IN_GAP_MS) return [];
+        const total = lifts.squat + lifts.bench + lifts.deadlift;
+        return [{ date, lifts, total, bodyweight: nearest.weight_kg, points: dotsPoints(total, nearest.weight_kg, female) }];
+    });
 }
