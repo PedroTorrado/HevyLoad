@@ -203,7 +203,7 @@ export default function PlanPage() {
                         return (
                             <View key={day} style={[styles.day, { borderTopColor: colors.border }]}>
                                 <View style={styles.dayDate}>
-                                    <Text style={[type.strong, { color: isToday ? colors.tint : colors.text }]}>{dateText(day, "EEE d")}</Text>
+                                    <Text numberOfLines={1} style={[type.strong, { color: isToday ? colors.tint : colors.text }]}>{dateText(day, "EEE d")}</Text>
                                     {isToday ? <Text style={[type.small, { color: colors.tint }]}>{t("app.plan.today")}</Text> : null}
                                 </View>
                                 <View style={{ flex: 1 }}>
@@ -242,7 +242,7 @@ const styles = StyleSheet.create({
     weekNav: { flexDirection: "row" },
     arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
     day: { flexDirection: "row", borderTopWidth: 1, gap: 12 },
-    dayDate: { width: 62, paddingTop: 14 },
+    dayDate: { width: 68, paddingTop: 14 },
     rest: { paddingVertical: 14 },
     sessionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, minHeight: 52 },
     waiting: { alignSelf: "flex-start", marginTop: 4, paddingHorizontal: 8, borderRadius: 4, overflow: "hidden" },
