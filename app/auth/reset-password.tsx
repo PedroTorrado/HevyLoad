@@ -1,12 +1,12 @@
-import { useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { View } from "react-native";
+import { AuthPage } from "../../components/auth-page";
+import { Button, Field } from "../../components/ui";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../lib/supabase";
 import { validatePassword } from "../../lib/validation";
 
 export default function ResetPassword() {
-    const router = useRouter();
     const { t } = useTranslation();
     const [password, setPassword] = useState("");
     const [confirmation, setConfirmation] = useState("");
@@ -45,77 +45,14 @@ export default function ResetPassword() {
     }
 
     return (
-        <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === "ios" ? "padding" : "height"}>
-            <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-            <View style={styles.pageFrame}>
-                <View style={styles.centered}>
-                    <Text style={styles.title}>{t("auth.reset_password.title")}</Text>
-                    <Text style={styles.subtitle}>
-                        {success
-                            ? t("auth.reset_password.success")
-                            : t("auth.reset_password.subtitle")}
-                    </Text>
-
-                    {!success && (
-                        <>
-                            <TextInput
-                                style={styles.input}
-                                placeholder={t("auth.reset_password.new_password")}
-                                placeholderTextColor="#999"
-                                value={password}
-                                onChangeText={setPassword}
-                                secureTextEntry
-                                autoCapitalize="none"
-                            />
-                            <TextInput
-                                style={styles.input}
-                                placeholder={t("auth.reset_password.confirm_password")}
-                                placeholderTextColor="#999"
-                                value={confirmation}
-                                onChangeText={setConfirmation}
-                                secureTextEntry
-                                autoCapitalize="none"
-                            />
-                            {error ? <Text style={styles.error}>{error}</Text> : null}
-                            <Pressable style={styles.button} onPress={handleUpdatePassword} disabled={loading}>
-                                {loading
-                                    ? <ActivityIndicator color="#fff" />
-                                    : <Text style={styles.buttonText}>{t("auth.reset_password.action")}</Text>}
-                            </Pressable>
-                        </>
-                    )}
-
-                    <Pressable
-                        onPress={() => router.replace("/auth/signin")}
-                        style={styles.backButton}
-                    >
-                        <Text style={styles.backText}>{t("auth.forgot_password.back_to_signin")}</Text>
-                    </Pressable>
-                </View>
-            </View>
-            </ScrollView>
-            </KeyboardAvoidingView>
+        <AuthPage title={t("auth.reset_password.title")} text={t(success ? "auth.reset_password.success" : "auth.reset_password.subtitle")} error={error} footer={{ label: t("auth.forgot_password.back_to_signin"), route: "/auth/signin" }}>
+            {success ? null : (
+                <>
+                    <Field label={t("auth.reset_password.new_password")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
+                    <Field label={t("auth.reset_password.confirm_password")} value={confirmation} onChangeText={setConfirmation} secureTextEntry autoComplete="new-password" onSubmitEditing={handleUpdatePassword} />
+                    <View style={{ marginTop: 24 }}><Button label={t(loading ? "common.loading" : "auth.reset_password.action")} disabled={loading} onPress={handleUpdatePassword} /></View>
+                </>
+            )}
+        </AuthPage>
     );
 }
-
-const styles = StyleSheet.create({
-    container: { flex: 1, backgroundColor: "#FFFFFF" },
-    scrollContent: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 24, paddingVertical: 32 },
-    pageFrame: { width: "100%", maxWidth: 520, flex: 1, alignSelf: "center" },
-    centered: { flex: 1, justifyContent: "center" },
-    title: { fontSize: 32, fontWeight: "700", color: "#000", marginBottom: 8, textAlign: "center" },
-    subtitle: { fontSize: 16, color: "#666", marginBottom: 32, textAlign: "center" },
-    input: {
-        borderWidth: 1, borderColor: "#DDD", borderRadius: 8,
-        paddingVertical: 14, paddingHorizontal: 20,
-        fontSize: 16, color: "#000", marginBottom: 16, backgroundColor: "#fff",
-    },
-    button: {
-        backgroundColor: "#000", borderRadius: 8,
-        paddingVertical: 16, alignItems: "center", marginTop: 8,
-    },
-    buttonText: { color: "#fff", fontSize: 16, fontWeight: "600" },
-    error: { color: "#FF3B30", textAlign: "center", marginBottom: 16 },
-    backButton: { marginTop: 24, alignItems: "center" },
-    backText: { fontSize: 14, color: "#000", fontWeight: "600" },
-});

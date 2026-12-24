@@ -16,100 +16,68 @@
   },
   "auth": {
     "welcome": {
-      "title": "Bem-vindo ao HevyLoad",
-      "subtitle": "Analise o seu histórico de treinos do Hevy com estatísticas detalhadas.",
+      "title": "Treine para o próximo teste",
+      "subtitle": "O HevyLoad transforma os seus treinos num plano com metas datadas e mostra o que falta.",
       "signin": "Entrar",
-      "signup": "Criar Conta"
+      "signup": "Criar conta"
     },
     "signin": {
       "title": "Bem-vindo de volta",
-      "subtitle": "Inicie sessão para acompanhar o seu progresso",
-      "email": "Endereço de E-mail",
+      "subtitle": "Entre para ver o seu plano.",
+      "email": "Endereço de e-mail",
       "password": "Palavra-passe",
       "forgot": "Esqueceu-se da palavra-passe?",
       "action": "Entrar",
       "footer": "Não tem uma conta?",
-      "footerAction": "Registe-se",
-      "invalidEmail": "Por favor, introduza um endereço de e-mail válido."
+      "footerAction": "Criar uma",
+      "invalidEmail": "Introduza um e-mail como nome@exemplo.com."
     },
     "signup": {
-      "title": "Junte-se ao HevyLoad",
-      "subtitle": "Comece a analisar os seus treinos",
-      "fullName": "Nome Completo",
-      "email": "Endereço de E-mail",
+      "title": "Crie a sua conta",
+      "subtitle": "Os treinos e o plano ficam guardados nela.",
+      "fullName": "Nome completo",
+      "email": "Endereço de e-mail",
       "password": "Palavra-passe",
-      "dob": "Data de Nascimento (DD/MM/AAAA)",
-      "action": "Criar Conta",
+      "dob": "Data de nascimento (DD/MM/AAAA)",
+      "action": "Criar conta",
       "footer": "Já tem uma conta?",
       "footerAction": "Entrar",
-      "cameraPermissionError": "É necessária permissão para a câmara."
+      "cameraPermissionError": "É necessária permissão para a câmara.",
+      "photo": "Adicionar foto"
     },
     "forgot_password": {
-      "title": "Redefinir Palavra-passe",
-      "subtitle": "Introduza o seu e-mail e enviaremos um link de redefinição.",
-      "action": "Enviar Link de Redefinição",
-      "success": "Verifique o seu e-mail para o link de redefinição!",
-      "back_to_signin": "← Voltar ao Iniciar Sessão"
+      "title": "Redefinir a palavra-passe",
+      "subtitle": "Introduza o e-mail para receber um link de redefinição.",
+      "action": "Enviar link",
+      "success": "Procure o link de redefinição no seu e-mail.",
+      "back_to_signin": "Voltar a entrar"
     },
     "reset_password": {
       "title": "Escolha uma nova palavra-passe",
       "subtitle": "Introduza e confirme a sua nova palavra-passe.",
       "new_password": "Nova palavra-passe",
       "confirm_password": "Confirmar nova palavra-passe",
-      "action": "Atualizar Palavra-passe",
-      "success": "A sua palavra-passe foi atualizada com sucesso."
+      "action": "Atualizar palavra-passe",
+      "success": "A palavra-passe foi atualizada. Entre com a nova."
     },
     "passwordMismatch": "As palavras-passe não coincidem.",
     "passwordUpdated": "Palavra-passe atualizada com sucesso."
   },
   "app": {
     "dashboard": {
-      "greeting_morning": "Bom dia",
-      "greeting_afternoon": "Boa tarde",
-      "greeting_evening": "Boa noite",
-      "stats": {
-        "workouts": "Treinos",
-        "volume": "Volume Total",
-        "this_week": "Esta Semana",
-        "last_7_days": "Últimos 7 Dias"
-      },
-      "import_card": {
-        "title": "Importe os Seus Dados",
-        "subtitle": "Carregue uma exportação de treinos do Hevy ou corridas do Strava.",
-        "action": "Importar Agora"
-      },
-      "sections": {
-        "recent_workouts": "Treinos Recentes",
-        "quick_actions": "Ações Rápidas",
-        "see_all": "Ver todos"
-      },
-      "modules": {
-        "suggestions": {
-          "title": "Sugestões de treino",
-          "desc": "Planeie o próximo treino com cargas personalizadas"
-        },
-        "analytics": {
-          "title": "Análise",
-          "desc": "Mergulhe nas estatísticas dos seus treinos."
-        },
-        "exercises": {
-          "title": "Exercícios",
-          "desc": "Veja o histórico de movimentos específicos."
-        },
-        "history": {
-          "title": "Histórico Completo",
-          "desc": "Navegue por todas as sessões registadas."
-        },
-        "calendar": {
-          "title": "Calendário do Programa",
-          "desc": "Importe um plano de corrida ou força criado por IA"
-        }
+      "activity": {
+        "title": "Atividade de treinos",
+        "less": "Menos",
+        "more": "Mais",
+        "monday": "Seg",
+        "wednesday": "Qua",
+        "friday": "Sex",
+        "volume": "Volume",
+        "time": "Tempo"
       },
       "import": {
         "title": "Adicionar treino",
         "select_file": "Escolher ficheiro",
-        "or": "OU",
-        "paste_placeholder": "Cole os dados aqui...",
         "import_data": "Adicionar ao histórico",
         "clear_all": "Apagar todos os treinos",
         "file_loaded": "Ficheiro pronto",
@@ -121,12 +89,9 @@
         "import_success": "Dados importados com sucesso!",
         "clear_success": "Todos os dados foram apagados.",
         "subtitle": "Traga treinos do Hevy ou corridas do Strava. Os treinos que já tem são ignorados.",
-        "how_title": "Escolha uma exportação",
         "step_1": "No Hevy, vá a Perfil, depois Definições, e exporte os treinos em CSV.",
         "step_2": "No Strava, descarregue a atividade em CSV, GPX ou TCX.",
-        "step_3": "Selecione o ficheiro abaixo ou cole dados CSV do Hevy",
         "export_links_title": "Onde obter o ficheiro",
-        "export_links_description": "Use estas ferramentas para descarregar os dados que pretende importar.",
         "hevy_export_link": "Exportar treinos do Hevy",
         "strava_export_link": "Exportar atividades do Strava",
         "guide_error": "Não foi possível abrir o link de exportação.",
@@ -136,7 +101,6 @@
         "change": "Escolher outro ficheiro",
         "remove_file": "Remover ficheiro",
         "paste_label": "Ou cole aqui o conteúdo",
-        "lines": "{{count}} linhas",
         "read_error": "Não foi possível ler o ficheiro selecionado.",
         "nothing_new": "Nada de novo",
         "already_imported": "Todos os treinos deste ficheiro já foram importados.",
@@ -149,30 +113,13 @@
         "danger_confirm": "Apagar todos os treinos, séries e exercícios? Não é possível desfazer.",
         "delete_everything": "Apagar tudo",
         "clear_failed": "Falha ao apagar os dados."
-      },
-      "sbd_total": "TOTAL SBD",
-      "weekly_tonnage": "TONELAGEM SEMANAL",
-      "big_three": "Os Três Grandes",
-      "accessories": "Acessórios e Destaques",
-      "activity": {
-        "title": "Atividade de treinos",
-        "less": "Menos",
-        "more": "Mais",
-        "monday": "Seg",
-        "wednesday": "Qua",
-        "friday": "Sex",
-        "volume": "Volume",
-        "time": "Tempo",
-        "rolling": "Último ano",
-        "year": "Ano"
       }
     },
     "history": {
-      "title": "Histórico",
       "default_title": "Treino",
-      "no_workouts": "Nenhum treino neste mês.",
       "previous": "Mês anterior",
       "next": "Mês seguinte",
+      "no_workouts": "Nenhum treino neste mês.",
       "summary_one": "{{count}} treino com {{sets}}.",
       "summary_many": "{{count}} treinos com {{sets}}.",
       "summary_other": "{{count}} treinos com {{sets}}.",
@@ -185,19 +132,6 @@
     },
     "workout": {
       "not_found": "Este treino já não existe.",
-      "default_title": "Detalhes do Treino",
-      "start": "Início",
-      "set": "Série {{number}}",
-      "weight": "Peso",
-      "reps": "Reps",
-      "weight_pr": "PR DE CARGA",
-      "one_rm_pr": "PR DE 1RM",
-      "duration": "Duração",
-      "volume": "Volume",
-      "sets": "Séries",
-      "prs": "PRs",
-      "exercises": "Exercícios",
-      "notes": "Notas",
       "error": "Não foi possível carregar este treino. Verifique a ligação e tente novamente.",
       "minutes_one": "{{count}} minuto",
       "minutes_many": "{{count}} minutos",
@@ -206,12 +140,14 @@
       "reps_many": "{{count}} repetições",
       "reps_other": "{{count}} repetições",
       "lifted": "{{weight}} kg levantados",
+      "set": "Série {{number}}",
       "warmup": "Aquec.",
       "dropset": "Drop set",
       "failure": "Até à falha",
       "no_numbers": "Nada registado",
       "heaviest": "Maior carga até agora",
       "best_estimate": "Melhor máximo estimado até agora",
+      "notes": "Notas",
       "route": "Mapa do percurso",
       "average_heart": "Frequência cardíaca média",
       "max_heart": "Frequência cardíaca máxima",
@@ -220,32 +156,30 @@
     },
     "exercises": {
       "title": "Exercícios",
-      "no_muscle_group": "Corpo Inteiro",
-      "search_placeholder": "Procurar exercícios...",
-      "no_results": "Nenhum exercício corresponde à pesquisa.",
-      "no_exercises": "Os exercícios aparecem aqui depois de adicionar um treino.",
       "search": "Procurar por nome ou músculo",
       "starred": "Favoritos",
       "others": "Todos os exercícios",
       "star": "Adicionar {{name}} aos favoritos",
       "unstar": "Tirar {{name}} dos favoritos",
       "clear": "Limpar pesquisa",
+      "no_results": "Nenhum exercício corresponde à pesquisa.",
+      "no_exercises": "Os exercícios aparecem aqui depois de adicionar um treino.",
       "error": "Não foi possível carregar os exercícios. Verifique a ligação e tente novamente.",
       "star_error": "Não foi possível guardar o favorito. Tente novamente."
     },
     "profile": {
       "title": "Perfil",
       "language": "Idioma",
-      "theme": "Tema do App",
-      "theme_auto": "Auto",
+      "theme": "Aspeto",
+      "theme_auto": "Igual ao dispositivo",
       "theme_light": "Claro",
       "theme_dark": "Escuro",
-      "logout": "Sair",
-      "personalInfo": "Informação Pessoal",
-      "name": "Nome Completo",
-      "email": "Endereço de E-mail",
-      "dob": "Data de Nascimento",
-      "changePhoto": "Alterar Foto",
+      "logout": "Terminar sessão",
+      "personalInfo": "Sobre si",
+      "name": "Nome completo",
+      "email": "Endereço de e-mail",
+      "dob": "Data de nascimento",
+      "changePhoto": "Alterar foto",
       "chooseSource": "Escolha uma fonte",
       "camera": "Câmara",
       "gallery": "Galeria",
@@ -254,16 +188,23 @@
       "bodyweight": "Peso corporal (kg)",
       "gender": "Género",
       "featured_lifts": "Exercícios em Destaque (Painel)",
-      "plate_preference": "Preferência de Discos"
+      "plate_preference": "Disco mais pesado",
+      "male": "Masculino",
+      "female": "Feminino",
+      "other": "Outro",
+      "edit": "Editar",
+      "saving": "A guardar",
+      "not_set": "Por definir",
+      "plate_hint": "Usado quando a app mostra como carregar a barra.",
+      "plate_20": "Azul, 20 kg",
+      "plate_25": "Vermelho, 25 kg"
     },
     "milestones": {
       "title": "Recordes",
-      "lift": "CARGA",
-      "estimated_1rm": "1RM EST.",
-      "empty": "Ainda não há recordes. A primeira série com peso faz um.",
       "hint": "Cada vez que um máximo estimado subiu, em séries até 10 repetições.",
       "about": "máx. de cerca de {{weight}} kg",
-      "older": "Mostrar recordes mais antigos"
+      "older": "Mostrar recordes mais antigos",
+      "empty": "Ainda não há recordes. A primeira série com peso faz um."
     },
     "goals": {
       "title": "Objetivos",
@@ -321,11 +262,8 @@
       "go_back": "Voltar"
     },
     "exercise": {
-      "not_found": "Este exercício já não existe.",
-      "new_pr": "NOVO PR",
-      "chart_hover_hint": "Passe o cursor sobre o gráfico para ver detalhes",
-      "chart_drag_hint": "Toque e arraste no gráfico para ver detalhes",
       "title": "Exercício",
+      "not_found": "Este exercício já não existe.",
       "error": "Não foi possível carregar este exercício. Verifique a ligação e tente novamente.",
       "over_time": "Melhor série de cada dia",
       "estimate": "Máximo estimado",
@@ -508,36 +446,6 @@
       "all_records": "Ver todos os recordes",
       "empty": "Adicione o primeiro treino para ver aqui o progresso.",
       "error": "Não foi possível carregar o progresso. Verifique a ligação e tente novamente."
-    },
-    "analytics": {
-      "title": "Análise",
-      "workout_frequency": "Frequência de Treino",
-      "volume_trend": "Tendência de Volume (milhares de kg)",
-      "strength_trend": "Tendência de Força (Total SBD Mensal)",
-      "milestones": "Marcos (Novos PRs)",
-      "view_all": "VER TODOS",
-      "strength_standards": "Referências de Força (SBD)",
-      "most_frequent": "Exercícios Mais Frequentes",
-      "muscle_distribution": "Distribuição Muscular (Séries)",
-      "sets": "séries",
-      "score": "PONTUAÇÃO DOTS",
-      "wilks": "WILKS",
-      "total": "TOTAL",
-      "bodyweight": "PESO CORPORAL",
-      "squat": "AGACHAMENTO",
-      "bench": "SUPINO",
-      "deadlift": "PESO MORTO"
-    },
-    "history_insights": {
-      "title": "Resumo Mensal",
-      "live": "ATUAL",
-      "consistency": "Consistência",
-      "volume": "Volume",
-      "training_split": "Distribuição do Treino",
-      "workouts_per_week": "treinos/sem",
-      "sets_per_week": "séries/sem",
-      "projection_workouts": "Prev.: {{count}} treinos",
-      "projection_sets": "Prev.: {{count}} séries"
     }
   }
 }

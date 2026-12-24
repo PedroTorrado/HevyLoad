@@ -16,100 +16,68 @@
   },
   "auth": {
     "welcome": {
-      "title": "Welcome to HevyLoad",
-      "subtitle": "Analyze your workout history from Hevy with deep insights.",
-      "signin": "Sign In",
-      "signup": "Create Account"
+      "title": "Train for the next test",
+      "subtitle": "HevyLoad turns your workouts into a plan with dated targets, and shows how close you are.",
+      "signin": "Sign in",
+      "signup": "Create an account"
     },
     "signin": {
       "title": "Welcome back",
-      "subtitle": "Sign in to track your progress",
-      "email": "Email Address",
+      "subtitle": "Sign in to see your plan.",
+      "email": "Email address",
       "password": "Password",
-      "forgot": "Forgot Password?",
-      "action": "Sign In",
+      "forgot": "Forgot your password?",
+      "action": "Sign in",
       "footer": "Don't have an account?",
-      "footerAction": "Sign Up",
-      "invalidEmail": "Please enter a valid email address."
+      "footerAction": "Create one",
+      "invalidEmail": "Enter an email address like name@example.com."
     },
     "signup": {
-      "title": "Join HevyLoad",
-      "subtitle": "Start analyzing your lifts",
-      "fullName": "Full Name",
-      "email": "Email Address",
+      "title": "Create your account",
+      "subtitle": "Your workouts and plan are saved to it.",
+      "fullName": "Full name",
+      "email": "Email address",
       "password": "Password",
-      "dob": "Date of Birth (DD/MM/YYYY)",
-      "action": "Create Account",
+      "dob": "Date of birth (DD/MM/YYYY)",
+      "action": "Create account",
       "footer": "Already have an account?",
-      "footerAction": "Sign In",
-      "cameraPermissionError": "Camera permission is required."
+      "footerAction": "Sign in",
+      "cameraPermissionError": "Camera permission is required.",
+      "photo": "Add a photo"
     },
     "forgot_password": {
-      "title": "Reset Password",
-      "subtitle": "Enter your email and we'll send you a reset link.",
-      "action": "Send Reset Link",
-      "success": "Check your email for a reset link!",
-      "back_to_signin": "← Back to Sign In"
+      "title": "Reset your password",
+      "subtitle": "Enter your email address to get a reset link.",
+      "action": "Send reset link",
+      "success": "Check your email for the reset link.",
+      "back_to_signin": "Back to sign in"
     },
     "reset_password": {
       "title": "Choose a new password",
       "subtitle": "Enter and confirm your new password.",
       "new_password": "New password",
       "confirm_password": "Confirm new password",
-      "action": "Update Password",
-      "success": "Your password was updated successfully."
+      "action": "Update password",
+      "success": "Your password is updated. Sign in with the new one."
     },
     "passwordMismatch": "Passwords do not match.",
     "passwordUpdated": "Password updated successfully."
   },
   "app": {
     "dashboard": {
-      "greeting_morning": "Good morning",
-      "greeting_afternoon": "Good afternoon",
-      "greeting_evening": "Good evening",
-      "stats": {
-        "workouts": "Workouts",
-        "volume": "Total Volume",
-        "this_week": "This Week",
-        "last_7_days": "Last 7 Days"
-      },
-      "import_card": {
-        "title": "Import Your Data",
-        "subtitle": "Upload a Hevy workout export or Strava run export.",
-        "action": "Import Now"
-      },
-      "sections": {
-        "recent_workouts": "Recent Workouts",
-        "quick_actions": "Quick Actions",
-        "see_all": "See all"
-      },
-      "modules": {
-        "suggestions": {
-          "title": "Workout suggestions",
-          "desc": "Plan your next split with personalized working loads"
-        },
-        "analytics": {
-          "title": "Analytics",
-          "desc": "Deep dive into your lifting stats."
-        },
-        "exercises": {
-          "title": "Exercises",
-          "desc": "View history for specific movements."
-        },
-        "history": {
-          "title": "Full History",
-          "desc": "Browse all your logged sessions."
-        },
-        "calendar": {
-          "title": "Program Calendar",
-          "desc": "Import an LLM-built running or strength plan"
-        }
+      "activity": {
+        "title": "Workout activity",
+        "less": "Less",
+        "more": "More",
+        "monday": "Mon",
+        "wednesday": "Wed",
+        "friday": "Fri",
+        "volume": "Volume",
+        "time": "Time"
       },
       "import": {
         "title": "Add a workout",
         "select_file": "Choose a file",
-        "or": "OR",
-        "paste_placeholder": "Paste data here...",
         "import_data": "Add to history",
         "clear_all": "Delete all workouts",
         "file_loaded": "File ready",
@@ -121,12 +89,9 @@
         "import_success": "Data imported successfully!",
         "clear_success": "All data has been cleared.",
         "subtitle": "Bring in workouts from Hevy or runs from Strava. Workouts you already have are skipped.",
-        "how_title": "Choose an export",
         "step_1": "In Hevy, go to Profile, then Settings, and export your workouts as CSV.",
         "step_2": "From Strava, download the activity as CSV, GPX or TCX.",
-        "step_3": "Select the file below, or paste Hevy CSV data",
         "export_links_title": "Where to get the file",
-        "export_links_description": "Use these tools to download the data you want to import.",
         "hevy_export_link": "Export workouts from Hevy",
         "strava_export_link": "Export activities from Strava",
         "guide_error": "Could not open the export link.",
@@ -136,7 +101,6 @@
         "change": "Choose another file",
         "remove_file": "Remove file",
         "paste_label": "Or paste the contents here",
-        "lines": "{{count}} lines",
         "read_error": "Could not read the selected file.",
         "nothing_new": "Nothing new",
         "already_imported": "All workouts in this file have already been imported.",
@@ -149,30 +113,13 @@
         "danger_confirm": "Delete every workout, set and exercise? This can't be undone.",
         "delete_everything": "Delete everything",
         "clear_failed": "Failed to clear data."
-      },
-      "sbd_total": "SBD TOTAL",
-      "weekly_tonnage": "WEEKLY TONNAGE",
-      "big_three": "The Big Three",
-      "accessories": "Accessories & Highlights",
-      "activity": {
-        "title": "Workout activity",
-        "less": "Less",
-        "more": "More",
-        "monday": "Mon",
-        "wednesday": "Wed",
-        "friday": "Fri",
-        "volume": "Volume",
-        "time": "Time",
-        "rolling": "Last year",
-        "year": "Year"
       }
     },
     "history": {
-      "title": "History",
       "default_title": "Workout",
-      "no_workouts": "No workouts this month.",
       "previous": "Previous month",
       "next": "Next month",
+      "no_workouts": "No workouts this month.",
       "summary_one": "{{count}} workout with {{sets}}.",
       "summary_other": "{{count}} workouts with {{sets}}.",
       "before_zero": "None the month before.",
@@ -183,31 +130,20 @@
     },
     "workout": {
       "not_found": "This workout no longer exists.",
-      "default_title": "Workout Details",
-      "start": "Start Time",
-      "set": "Set {{number}}",
-      "weight": "Weight",
-      "reps": "Reps",
-      "weight_pr": "WEIGHT PR",
-      "one_rm_pr": "1RM PR",
-      "duration": "Duration",
-      "volume": "Volume",
-      "sets": "Sets",
-      "prs": "PRs",
-      "exercises": "Exercises",
-      "notes": "Notes",
       "error": "This workout couldn't be loaded. Check your connection and try again.",
       "minutes_one": "{{count}} minute",
       "minutes_other": "{{count}} minutes",
       "reps_one": "{{count}} rep",
       "reps_other": "{{count}} reps",
       "lifted": "{{weight}} kg lifted",
+      "set": "Set {{number}}",
       "warmup": "Warm-up",
       "dropset": "Drop set",
       "failure": "To failure",
       "no_numbers": "Nothing logged",
       "heaviest": "Heaviest yet",
       "best_estimate": "Best estimated max yet",
+      "notes": "Notes",
       "route": "Map of the route",
       "average_heart": "Average heart rate",
       "max_heart": "Highest heart rate",
@@ -216,32 +152,30 @@
     },
     "exercises": {
       "title": "Exercises",
-      "no_muscle_group": "Full Body",
-      "search_placeholder": "Search exercises...",
-      "no_results": "No exercise matches your search.",
-      "no_exercises": "Exercises appear here once you add a workout.",
       "search": "Search by name or muscle",
       "starred": "Starred",
       "others": "All exercises",
       "star": "Star {{name}}",
       "unstar": "Unstar {{name}}",
       "clear": "Clear search",
+      "no_results": "No exercise matches your search.",
+      "no_exercises": "Exercises appear here once you add a workout.",
       "error": "Your exercises couldn't be loaded. Check your connection and try again.",
       "star_error": "The star couldn't be saved. Try again."
     },
     "profile": {
       "title": "Profile",
       "language": "Language",
-      "theme": "App Theme",
-      "theme_auto": "Auto",
+      "theme": "Appearance",
+      "theme_auto": "Match device",
       "theme_light": "Light",
       "theme_dark": "Dark",
-      "logout": "Sign Out",
-      "personalInfo": "Personal Information",
-      "name": "Full Name",
-      "email": "Email Address",
-      "dob": "Date of Birth",
-      "changePhoto": "Change Photo",
+      "logout": "Sign out",
+      "personalInfo": "About you",
+      "name": "Full name",
+      "email": "Email address",
+      "dob": "Date of birth",
+      "changePhoto": "Change photo",
       "chooseSource": "Choose a source",
       "camera": "Camera",
       "gallery": "Gallery",
@@ -250,16 +184,23 @@
       "bodyweight": "Bodyweight (kg)",
       "gender": "Gender",
       "featured_lifts": "Featured Lifts (Dashboard)",
-      "plate_preference": "Plate Preference"
+      "plate_preference": "Heaviest plate",
+      "male": "Male",
+      "female": "Female",
+      "other": "Other",
+      "edit": "Edit",
+      "saving": "Saving",
+      "not_set": "Not set",
+      "plate_hint": "Used when the app shows how to load the bar.",
+      "plate_20": "Blue, 20 kg",
+      "plate_25": "Red, 25 kg"
     },
     "milestones": {
       "title": "Records",
-      "lift": "LIFT",
-      "estimated_1rm": "EST. 1RM",
-      "empty": "No records yet. Your first weighted set makes one.",
       "hint": "Every time an estimated max went up, from sets of up to 10 reps.",
       "about": "about {{weight}} kg max",
-      "older": "Show older records"
+      "older": "Show older records",
+      "empty": "No records yet. Your first weighted set makes one."
     },
     "goals": {
       "title": "Goals",
@@ -315,11 +256,8 @@
       "go_back": "Go back"
     },
     "exercise": {
-      "not_found": "This exercise no longer exists.",
-      "new_pr": "NEW PR",
-      "chart_hover_hint": "Hover over the chart for details",
-      "chart_drag_hint": "Touch and drag across the chart for details",
       "title": "Exercise",
+      "not_found": "This exercise no longer exists.",
       "error": "This exercise couldn't be loaded. Check your connection and try again.",
       "over_time": "Best set each day",
       "estimate": "Estimated max",
@@ -496,36 +434,6 @@
       "all_records": "See every record",
       "empty": "Add your first workout to see your progress here.",
       "error": "Your progress couldn't be loaded. Check your connection and try again."
-    },
-    "analytics": {
-      "title": "Analytics",
-      "workout_frequency": "Workout Frequency",
-      "volume_trend": "Volume Trend (1000s kg)",
-      "strength_trend": "Strength Trend (Monthly Powerlifting Total)",
-      "milestones": "Milestones (New PRs)",
-      "view_all": "VIEW ALL",
-      "strength_standards": "Strength Standards (SBD)",
-      "most_frequent": "Most Frequent Exercises",
-      "muscle_distribution": "Muscle Distribution (Sets)",
-      "sets": "sets",
-      "score": "DOTS SCORE",
-      "wilks": "WILKS",
-      "total": "TOTAL",
-      "bodyweight": "BODYWEIGHT",
-      "squat": "SQUAT",
-      "bench": "BENCH",
-      "deadlift": "DEADLIFT"
-    },
-    "history_insights": {
-      "title": "Monthly Insights",
-      "live": "LIVE",
-      "consistency": "Consistency",
-      "volume": "Volume",
-      "training_split": "Training Split",
-      "workouts_per_week": "w/wk",
-      "sets_per_week": "sets/wk",
-      "projection_workouts": "Proj: {{count}} workouts",
-      "projection_sets": "Proj: {{count}} sets"
     }
   }
 }
