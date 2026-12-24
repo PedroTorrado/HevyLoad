@@ -1,0 +1,44 @@
+// Serves the built web app (npm run build:web) on this PC only. Tailscale passes phone traffic to it over HTTPS.
+const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
+
+const root = path.resolve(__dirname, "../dist");
+const port = Number(process.env.PORT) || 8090;
+const types = {
+    ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json",
+    ".png": "image/png", ".jpg": "image/jpeg", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".ttf": "font/ttf", ".woff2": "font/woff2",
+};
+const isFile = (file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile();
+
+function findFile(url) {
+    const file = path.join(root, decodeURIComponent(url.split("?")[0]));
+    if (file !== root && !file.startsWith(root + path.sep)) return null;
+    const exact = [file, file + ".html", path.join(file, "index.html")].find(isFile);
+    if (exact) return exact;
+    // Pages such as /app/workout/<id> are all served by "[id].html".
+    const folder = path.dirname(file);
+    if (path.extname(file) || !fs.statSync(folder, { throwIfNoEntry: false })?.isDirectory()) return null;
+    const page = fs.readdirSync(folder).find((name) => /^\[[^\]]+\]\.html$/.test(name));
+    return page ? path.join(folder, page) : null;
+}
+
+http.createServer((request, response) => {
+    let file = null;
+    try { file = findFile(request.url); } catch { /* a malformed address is just not found */ }
+    if (!file) {
+        response.writeHead(404, { "Content-Type": "text/plain" });
+        return response.end("Not found");
+    }
+    const type = types[path.extname(file)] ?? "application/octet-stream";
+    const zip = /text|json|svg/.test(type) && /\bgzip\b/.test(request.headers["accept-encoding"] ?? "");
+    response.writeHead(200, {
+        "Content-Type": type,
+        // Files under _expo have a new name in every build; pages must always be fresh.
+        "Cache-Control": file.includes(`${path.sep}_expo${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache",
+        Vary: "Accept-Encoding",
+        ...(zip && { "Content-Encoding": "gzip" }),
+    });
+    if (request.method === "HEAD") return response.end();
+    const stream = fs.createReadStream(file).on("error", () => response.destroy());
+    if (zip) stream.pipe(zlib.createGzip()).pipe(response);
+    else stream.pipe(response);
+}).listen(port, "127.0.0.1");
