@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import { Text, View } from "react-native";
 import { ActivityCalendar } from "../../components/activity-calendar";
 import { goalName } from "../../components/goal";
+import { LineChart } from "../../components/line-chart";
 import { Choices, Loading, MonthBars, Notice, Row, Screen, Section, ShareBars, TextLink, type, useDateText } from "../../components/ui";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
+import { loadWeighIns, type WeighIn } from "../../lib/measurements";
 import { loadPlanProgress, type PlanGoal } from "../../lib/plan-goals";
 import { estimateOneRepMax, getSbdLift, type SbdLift } from "../../lib/strength";
 import { supabase } from "../../lib/supabase";
@@ -19,18 +21,20 @@ interface ProgressData {
     workouts: TrainingWorkout[];
     goals: PlanGoal[];
     bodyweight: number | null;
+    weighIns: WeighIn[];
     male: boolean;
 }
 
 async function loadProgressPage(): Promise<ProgressData> {
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return { workouts: [], goals: [], bodyweight: null, male: false };
-    const [workouts, plan, profile] = await Promise.all([
+    if (!user) return { workouts: [], goals: [], bodyweight: null, weighIns: [], male: false };
+    const [workouts, plan, profile, weighIns] = await Promise.all([
         loadTraining(),
         loadPlanProgress(),
         supabase.from("profiles").select("bodyweight, gender").eq("id", user.id).maybeSingle(),
+        loadWeighIns(user.id),
     ]);
-    return { workouts, goals: plan?.targets ?? [], bodyweight: profile.data?.bodyweight ?? null, male: profile.data?.gender === "male" };
+    return { workouts, goals: plan?.targets ?? [], bodyweight: profile.data?.bodyweight ?? null, weighIns, male: profile.data?.gender === "male" };
 }
 
 function dots(total: number, bodyweight: number) {
@@ -59,6 +63,7 @@ export default function Progress() {
     /** 0 is the last twelve months. */
     const [year, setYear] = useState(0);
     const [month, setMonth] = useState("");
+    const [weighDay, setWeighDay] = useState("");
 
     const load = useCallback(async () => {
         setFailed(false);
@@ -97,6 +102,9 @@ export default function Progress() {
         return {
             months,
             best,
+            weights: data.weighIns
+                .filter((item) => item.measured_on >= getLocalYYYYMMDD(first) && item.measured_on < getLocalYYYYMMDD(end))
+                .map((item) => ({ id: item.measured_on, date: item.measured_on, value: item.weight_kg, record: false })),
             muscles: [...muscles].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 6),
             exercises: [...exercises.values()].sort((a, b) => b.count - a.count).slice(0, 5),
             years: [...new Set(data.workouts.map((workout) => new Date(workout.start_time).getFullYear()))].sort((a, b) => b - a).slice(0, 5),
@@ -124,6 +132,7 @@ export default function Progress() {
     const today = getLocalYYYYMMDD();
     const target = data.goals.find((goal) => goal.kind === "lift_rm" && goal.target_date >= today && goal.status !== "achieved" && getSbdLift(goal.label) === lift);
     const total = view.best.squat + view.best.bench + view.best.deadlift;
+    const weighIn = view.weights.find((item) => item.id === weighDay) ?? view.weights[view.weights.length - 1];
     const countSets = (items: { name: string; count: number }[]) => items.map((item) => ({ ...item, label: t("app.today.sets", { count: item.count }) }));
 
     return (
@@ -145,6 +154,18 @@ export default function Progress() {
                 <Choices value={measure} onChange={setMeasure} options={MEASURES.map((value) => ({ value, label: t(`app.progress.${value}`) }))} />
                 <MonthBars months={view.months.map((item) => ({ date: item.date, value: item[measure] }))} format={showMeasure} selected={month} onSelect={setMonth} />
             </Section>
+
+            {data.weighIns.length ? (
+                <Section title={t("app.progress.weight")}>
+                    {weighIn ? (
+                        <>
+                            <Text style={[type.figure, { color: colors.text }]}>{number(weighIn.value, 1)} kg</Text>
+                            <Text style={[type.small, { color: colors.secondaryText }]}>{dateText(weighIn.date, "d MMMM yyyy")}</Text>
+                            <LineChart points={view.weights} selected={weighIn} onSelect={(point) => setWeighDay(point.id)} label={t("app.progress.weight_chart", { count: view.weights.length })} />
+                        </>
+                    ) : <Text style={[type.body, { color: colors.secondaryText }]}>{t("app.progress.no_weight")}</Text>}
+                </Section>
+            ) : null}
 
             <Section title={t("app.progress.days")}><ActivityCalendar year={year} /></Section>
 
