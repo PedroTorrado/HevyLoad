@@ -218,8 +218,16 @@
       "title": "Exercises",
       "no_muscle_group": "Full Body",
       "search_placeholder": "Search exercises...",
-      "no_results": "No exercises found matching your search.",
-      "no_exercises": "No exercises found. Import your data to see them here."
+      "no_results": "No exercise matches your search.",
+      "no_exercises": "Exercises appear here once you add a workout.",
+      "search": "Search by name or muscle",
+      "starred": "Starred",
+      "others": "All exercises",
+      "star": "Star {{name}}",
+      "unstar": "Unstar {{name}}",
+      "clear": "Clear search",
+      "error": "Your exercises couldn't be loaded. Check your connection and try again.",
+      "star_error": "The star couldn't be saved. Try again."
     },
     "profile": {
       "title": "Profile",
@@ -245,10 +253,13 @@
       "plate_preference": "Plate Preference"
     },
     "milestones": {
-      "title": "All Milestones",
+      "title": "Records",
       "lift": "LIFT",
       "estimated_1rm": "EST. 1RM",
-      "empty": "No milestones yet. Keep training!"
+      "empty": "No records yet. Your first weighted set makes one.",
+      "hint": "Every time an estimated max went up, from sets of up to 10 reps.",
+      "about": "about {{weight}} kg max",
+      "older": "Show older records"
     },
     "goals": {
       "title": "Goals",
@@ -304,10 +315,27 @@
       "go_back": "Go back"
     },
     "exercise": {
-      "not_found": "Exercise not found",
+      "not_found": "This exercise no longer exists.",
       "new_pr": "NEW PR",
       "chart_hover_hint": "Hover over the chart for details",
-      "chart_drag_hint": "Touch and drag across the chart for details"
+      "chart_drag_hint": "Touch and drag across the chart for details",
+      "title": "Exercise",
+      "error": "This exercise couldn't be loaded. Check your connection and try again.",
+      "over_time": "Best set each day",
+      "estimate": "Estimated max",
+      "weight": "Weight",
+      "volume": "Weight × reps",
+      "reps": "Reps",
+      "distance": "Distance",
+      "time": "Time",
+      "m3": "3 months",
+      "y1": "1 year",
+      "all": "All",
+      "chart": "{{measure}} over time, {{count}} training days",
+      "legend": "Ringed days were new bests. Move across the chart to see each day.",
+      "nothing": "No sets in this period. Choose a longer one.",
+      "empty": "No sets logged for this exercise yet.",
+      "bests": "Best weight for each rep count"
     },
     "nav": {
       "today": "Today",

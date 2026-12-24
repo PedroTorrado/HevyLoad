@@ -222,8 +222,16 @@
       "title": "Exercícios",
       "no_muscle_group": "Corpo Inteiro",
       "search_placeholder": "Procurar exercícios...",
-      "no_results": "Nenhum exercício encontrado.",
-      "no_exercises": "Nenhum exercício encontrado. Importe os seus dados para vê-los aqui."
+      "no_results": "Nenhum exercício corresponde à pesquisa.",
+      "no_exercises": "Os exercícios aparecem aqui depois de adicionar um treino.",
+      "search": "Procurar por nome ou músculo",
+      "starred": "Favoritos",
+      "others": "Todos os exercícios",
+      "star": "Adicionar {{name}} aos favoritos",
+      "unstar": "Tirar {{name}} dos favoritos",
+      "clear": "Limpar pesquisa",
+      "error": "Não foi possível carregar os exercícios. Verifique a ligação e tente novamente.",
+      "star_error": "Não foi possível guardar o favorito. Tente novamente."
     },
     "profile": {
       "title": "Perfil",
@@ -249,10 +257,13 @@
       "plate_preference": "Preferência de Discos"
     },
     "milestones": {
-      "title": "Todos os Marcos",
+      "title": "Recordes",
       "lift": "CARGA",
       "estimated_1rm": "1RM EST.",
-      "empty": "Ainda não há marcos. Continue a treinar!"
+      "empty": "Ainda não há recordes. A primeira série com peso faz um.",
+      "hint": "Cada vez que um máximo estimado subiu, em séries até 10 repetições.",
+      "about": "máx. de cerca de {{weight}} kg",
+      "older": "Mostrar recordes mais antigos"
     },
     "goals": {
       "title": "Objetivos",
@@ -310,10 +321,27 @@
       "go_back": "Voltar"
     },
     "exercise": {
-      "not_found": "Exercício não encontrado",
+      "not_found": "Este exercício já não existe.",
       "new_pr": "NOVO PR",
       "chart_hover_hint": "Passe o cursor sobre o gráfico para ver detalhes",
-      "chart_drag_hint": "Toque e arraste no gráfico para ver detalhes"
+      "chart_drag_hint": "Toque e arraste no gráfico para ver detalhes",
+      "title": "Exercício",
+      "error": "Não foi possível carregar este exercício. Verifique a ligação e tente novamente.",
+      "over_time": "Melhor série de cada dia",
+      "estimate": "Máximo estimado",
+      "weight": "Carga",
+      "volume": "Carga × reps",
+      "reps": "Repetições",
+      "distance": "Distância",
+      "time": "Tempo",
+      "m3": "3 meses",
+      "y1": "1 ano",
+      "all": "Tudo",
+      "chart": "{{measure}} ao longo do tempo, {{count}} dias de treino",
+      "legend": "Os dias com anel foram novos recordes. Percorra o gráfico para ver cada dia.",
+      "nothing": "Sem séries neste período. Escolha um mais longo.",
+      "empty": "Ainda não há séries deste exercício.",
+      "bests": "Maior carga por número de repetições"
     },
     "nav": {
       "today": "Hoje",
