@@ -1,7 +1,8 @@
 import { Stack, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useIsPhone } from "../../components/ui";
 import { useThemeColor } from "../../lib/theme";
 
 const TABS = [
@@ -47,7 +48,7 @@ function TabBar({ wide }: { wide: boolean }) {
 }
 
 export default function AppLayout() {
-    const wide = useWindowDimensions().width >= 768;
+    const wide = !useIsPhone();
     const colors = useThemeColor();
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -63,7 +64,7 @@ export default function AppLayout() {
 const styles = StyleSheet.create({
     bar: { flexDirection: "row" },
     tab: { minHeight: 56, alignItems: "center", justifyContent: "center", gap: 6 },
-    tabNarrow: { flex: 1 },
+    tabNarrow: { flex: 1, minHeight: 48, gap: 4 },
     tabWide: { paddingHorizontal: 20 },
     label: { fontSize: 14 },
     marker: { width: 20, height: 4, borderRadius: 1.5, transform: [{ skewX: "-18deg" }] },
