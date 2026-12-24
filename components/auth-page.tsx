@@ -1,14 +1,14 @@
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInsets } from "../lib/insets";
 import { useThemeColor } from "../lib/theme";
 import { LoadedBar, TextLink, type } from "./ui";
 
 /** Frame for the pages before signing in. */
 export function AuthPage({ title, text, bar = false, error, children, footer }: { title: string; text: string; bar?: boolean; error?: string; children?: ReactNode; footer?: { text?: string; label: string; route: string } }) {
     const router = useRouter();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const colors = useThemeColor();
     return (
         <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>

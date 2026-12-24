@@ -14,7 +14,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { ScrollView, StyleSheet, Pressable, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInsets } from "../../lib/insets";
 import { useThemeColor } from "../../lib/theme";
 import { PROGRESS_TUNABLES } from "../../lib/program-progress";
 
@@ -100,7 +100,7 @@ const SECTIONS: Section[] = [
 export default function ProgramGuideScreen() {
     const router = useRouter();
     const colors = useThemeColor();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const handleBack = () => router.canGoBack() ? router.back() : router.replace("/app/dashboard");
 
     return (

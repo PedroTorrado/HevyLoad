@@ -5,7 +5,7 @@ import { useRouter } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInsets } from "../lib/insets";
 import { formatSeconds } from "../lib/plan-goals";
 import { BAR_WEIGHT_KG, platesPerSide } from "../lib/plates";
 import { usePreferences } from "../lib/preferences";
@@ -24,7 +24,7 @@ export const useIsPhone = () => useWindowDimensions().width < 768;
 /** Page frame: a large title that scrolls with the content. Tab pages leave out `back`. */
 export function Screen({ title, back = false, action, children }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode }) {
     const router = useRouter();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const colors = useThemeColor();
     const { t } = useTranslation();
     const phone = useIsPhone();

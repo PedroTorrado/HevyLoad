@@ -1,7 +1,7 @@
 import { Stack, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInsets } from "../../lib/insets";
 import { useIsPhone } from "../../components/ui";
 import { useThemeColor } from "../../lib/theme";
 
@@ -16,7 +16,7 @@ const TABS = [
 function TabBar({ wide }: { wide: boolean }) {
     const pathname = usePathname();
     const router = useRouter();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const colors = useThemeColor();
     const { t } = useTranslation();
     return (
