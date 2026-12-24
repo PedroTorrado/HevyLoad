@@ -434,6 +434,36 @@
       "all_records": "See every record",
       "empty": "Add your first workout to see your progress here.",
       "error": "Your progress couldn't be loaded. Check your connection and try again."
+    },
+    "garmin": {
+      "section": "Connected apps",
+      "title": "Garmin",
+      "row": "Bring in your runs",
+      "intro": "Sign in once and your Garmin runs come in when you ask Claude to update.",
+      "privacy": "Your password goes through your own PC to Garmin and is not saved. Your PC keeps only a login token.",
+      "email": "Garmin email",
+      "password": "Garmin password",
+      "connect": "Connect",
+      "connecting": "Connecting to Garmin",
+      "code_hint": "Garmin sent you a code by email or text. Enter it here.",
+      "code": "Code",
+      "confirm": "Confirm",
+      "restart": "Start again",
+      "connected": "Garmin is connected.",
+      "connected_hint": "After a run, let your watch sync, then ask Claude to update.",
+      "disconnect": "Disconnect Garmin",
+      "disconnect_hint": "This removes the login token from your PC. Runs already saved stay.",
+      "unavailable": "Garmin can only be connected from the app's secure address, with your PC on.",
+      "open": "Open the secure address",
+      "retry": "Try again",
+      "error": {
+        "credentials": "Garmin didn't accept that email and password. Check them and try again.",
+        "code": "Garmin didn't accept that code. Start again to get a new one.",
+        "wait": "Garmin is limiting sign-ins. Wait a few minutes, then try again.",
+        "expired": "That sign-in ran out of time. Start again.",
+        "forbidden": "This HevyLoad account can't connect Garmin on this PC. Sign out and back in, then try again.",
+        "failed": "Garmin couldn't be reached. Try again in a few minutes."
+      }
     }
   }
 }

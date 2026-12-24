@@ -1,5 +1,6 @@
 // Serves the built web app (npm run build:web) on this PC only. Tailscale passes phone traffic to it over HTTPS.
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
+const garminApi = require("./garmin/api");
 
 const root = path.resolve(__dirname, "../dist");
 const port = Number(process.env.PORT) || 8090;
@@ -22,6 +23,7 @@ function findFile(url) {
 }
 
 http.createServer((request, response) => {
+    if (/^\/api\/garmin(\/|\?|$)/.test(request.url)) return garminApi(request, response);
     let file = null;
     try { file = findFile(request.url); } catch { /* a malformed address is just not found */ }
     if (!file) {
