@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { View } from "react-native";
 import { AuthPage } from "../../components/auth-page";
+import { Form } from "../../components/form";
 import { Button, Field } from "../../components/ui";
 import { useTranslation } from "react-i18next";
 import { supabase } from "../../lib/supabase";
@@ -47,11 +48,15 @@ export default function ResetPassword() {
     return (
         <AuthPage title={t("auth.reset_password.title")} text={t(success ? "auth.reset_password.success" : "auth.reset_password.subtitle")} error={error} footer={{ label: t("auth.forgot_password.back_to_signin"), route: "/auth/signin" }}>
             {success ? null : (
-                <>
-                    <Field label={t("auth.reset_password.new_password")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" />
-                    <Field label={t("auth.reset_password.confirm_password")} value={confirmation} onChangeText={setConfirmation} secureTextEntry autoComplete="new-password" onSubmitEditing={handleUpdatePassword} />
-                    <View style={{ marginTop: 24 }}><Button label={t(loading ? "common.loading" : "auth.reset_password.action")} disabled={loading} onPress={handleUpdatePassword} /></View>
-                </>
+                <Form onSubmit={handleUpdatePassword}>
+                    {(submit) => (
+                        <>
+                            <Field label={t("auth.reset_password.new_password")} value={password} onChangeText={setPassword} secureTextEntry id="password" autoComplete="new-password" />
+                            <Field label={t("auth.reset_password.confirm_password")} value={confirmation} onChangeText={setConfirmation} secureTextEntry autoComplete="new-password" onSubmitEditing={submit} />
+                            <View style={{ marginTop: 24 }}><Button label={t(loading ? "common.loading" : "auth.reset_password.action")} disabled={loading} onPress={submit} /></View>
+                        </>
+                    )}
+                </Form>
             )}
         </AuthPage>
     );
