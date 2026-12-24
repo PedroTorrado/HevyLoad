@@ -1,0 +1,130 @@
+import { getLocalYYYYMMDD } from "./date-utils";
+import { estimateOneRepMax, getSbdLift, type SbdLift } from "./strength";
+import { supabase } from "./supabase";
+
+export interface TrainingSet {
+    id: string;
+    weight_kg: number | null;
+    reps: number | null;
+    distance_km: number | null;
+    duration_s: number | null;
+    exercise_id: string;
+    exercises: { name: string; muscle_group: string | null } | null;
+}
+
+export interface TrainingWorkout {
+    id: string;
+    title: string | null;
+    start_time: string;
+    sets: TrainingSet[];
+}
+
+const RUN_WORDS = ["run", "jog", "treadmill", "corrida", "correr", "carrera", "passadeira", "laufen", "corsa"];
+const SAME_RUN_MS = 10 * 60 * 1000;
+
+export function isRunName(name: string | null | undefined): boolean {
+    return RUN_WORDS.some((word) => (name ?? "").toLowerCase().includes(word));
+}
+
+/** Drops a run that was saved again from another app: both are only a run, and start within ten minutes of each other. */
+export function withoutRepeatedRuns<T extends { start_time: string; sets: { exercises?: { name: string } | null }[] }>(workouts: T[]): T[] {
+    const runStarts: number[] = [];
+    return workouts.filter((workout) => {
+        if (!workout.sets.length || !workout.sets.every((set) => isRunName(set.exercises?.name))) return true;
+        const start = Date.parse(workout.start_time);
+        if (runStarts.some((other) => Math.abs(other - start) < SAME_RUN_MS)) return false;
+        runStarts.push(start);
+        return true;
+    });
+}
+
+/** Every workout with its sets, oldest first. */
+export async function loadTraining(): Promise<TrainingWorkout[]> {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return [];
+    const workouts: TrainingWorkout[] = [];
+    const page = 500;
+    for (let from = 0; ; from += page) {
+        const { data, error } = await supabase
+            .from("workouts")
+            .select("id, title, start_time, sets(id, weight_kg, reps, distance_km, duration_s, exercise_id, exercises(name, muscle_group))")
+            .eq("user_id", user.id)
+            .order("start_time", { ascending: true })
+            .order("id", { ascending: true })
+            .range(from, from + page - 1);
+        if (error) throw error;
+        workouts.push(...(data ?? []) as unknown as TrainingWorkout[]);
+        if (!data || data.length < page) return withoutRepeatedRuns(workouts);
+    }
+}
+
+export interface TrainingRecord {
+    id: string;
+    workout_id: string;
+    date: string;
+    exercise: string;
+    weight: number;
+    reps: number;
+    estimate: number;
+}
+
+/** Each time an exercise's estimated max went up, newest first. At most one per exercise per workout. */
+export function findRecords(workouts: TrainingWorkout[]): TrainingRecord[] {
+    const best = new Map<string, number>();
+    const records: TrainingRecord[] = [];
+    for (const workout of workouts) {
+        const inWorkout = new Map<string, TrainingRecord>();
+        for (const set of workout.sets) {
+            const estimate = estimateOneRepMax(set.weight_kg, set.reps);
+            if (estimate === null || estimate <= (best.get(set.exercise_id) ?? 0)) continue;
+            best.set(set.exercise_id, estimate);
+            inWorkout.set(set.exercise_id, {
+                id: set.id,
+                workout_id: workout.id,
+                date: workout.start_time,
+                exercise: set.exercises?.name ?? "",
+                weight: set.weight_kg!,
+                reps: set.reps!,
+                estimate,
+            });
+        }
+        records.push(...inWorkout.values());
+    }
+    return records.reverse();
+}
+
+export interface TrainingMonth {
+    /** First day of the month, yyyy-MM-dd. */
+    date: string;
+    workouts: number;
+    tonnes: number;
+    runKm: number;
+    records: number;
+    lifts: Record<SbdLift, number>;
+}
+
+/** Totals for each month between two first-of-month dates, both included. */
+export function summarizeMonths(workouts: TrainingWorkout[], records: TrainingRecord[], first: Date, last: Date): TrainingMonth[] {
+    const months = new Map<string, TrainingMonth>();
+    for (const month = new Date(first); month <= last; month.setMonth(month.getMonth() + 1)) {
+        const date = getLocalYYYYMMDD(month);
+        months.set(date.slice(0, 7), { date, workouts: 0, tonnes: 0, runKm: 0, records: 0, lifts: { squat: 0, bench: 0, deadlift: 0 } });
+    }
+    const monthOf = (time: string) => months.get(getLocalYYYYMMDD(new Date(time)).slice(0, 7));
+    for (const workout of workouts) {
+        const month = monthOf(workout.start_time);
+        if (!month) continue;
+        month.workouts += 1;
+        for (const set of workout.sets) {
+            month.tonnes += (set.weight_kg ?? 0) * (set.reps ?? 0) / 1000;
+            if (isRunName(set.exercises?.name)) month.runKm += set.distance_km ?? 0;
+            const lift = getSbdLift(set.exercises?.name);
+            if (lift) month.lifts[lift] = Math.max(month.lifts[lift], estimateOneRepMax(set.weight_kg, set.reps) ?? 0);
+        }
+    }
+    for (const record of records) {
+        const month = monthOf(record.date);
+        if (month) month.records += 1;
+    }
+    return [...months.values()];
+}
