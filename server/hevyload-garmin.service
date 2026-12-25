@@ -1,0 +1,30 @@
+[Unit]
+Description=Fetch Garmin runs for HevyLoad
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=hevyload
+WorkingDirectory=/opt/hevyload/app
+ExecStart=/usr/bin/node scripts/garmin/sync.js --days 14
+Environment=HEVYLOAD_GARMIN_HOME=/var/lib/hevyload
+Environment=HEVYLOAD_GARMIN_PYTHON=/opt/hevyload/venv/bin/python
+Environment=HEVYLOAD_GARMIN_ACCOUNTS=/etc/hevyload/accounts.txt
+Environment=HEVYLOAD_GARMIN_KEY_FILE=%d/garmin-key
+Environment=HEVYLOAD_SYNC_KEY_FILE=%d/sync-key
+LoadCredential=garmin-key:/etc/hevyload/garmin-key
+LoadCredential=sync-key:/etc/hevyload/sync-key
+StateDirectory=hevyload
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=

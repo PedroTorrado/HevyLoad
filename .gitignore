@@ -43,3 +43,6 @@ app-example
 /android
 .env
 schema.sql
+
+# server package
+hevyload-server.tar.gz

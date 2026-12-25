@@ -1,4 +1,4 @@
-// Serves the built web app (npm run build:web) on this PC only. Tailscale passes phone traffic to it over HTTPS.
+// Serves the built web app (npm run build:web) to this machine only. Tailscale or Cloudflare passes traffic to it over HTTPS.
 const http = require("http"), fs = require("fs"), path = require("path"), zlib = require("zlib");
 const garminApi = require("./garmin/api");
 
@@ -37,6 +37,9 @@ http.createServer((request, response) => {
         // Files under _expo have a new name in every build; pages must always be fresh.
         "Cache-Control": file.includes(`${path.sep}_expo${path.sep}`) ? "public, max-age=31536000, immutable" : "no-cache",
         Vary: "Accept-Encoding",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "DENY", // no other site may show the app inside its own page
+        "Referrer-Policy": "same-origin",
         ...(zip && { "Content-Encoding": "gzip" }),
     });
     if (request.method === "HEAD") return response.end();
