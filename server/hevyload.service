@@ -1,0 +1,34 @@
+[Unit]
+Description=HevyLoad app and Garmin sign-in
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=hevyload
+WorkingDirectory=/opt/hevyload/app
+ExecStart=/usr/bin/node scripts/serve-web.js
+Environment=PORT=8090
+Environment=HEVYLOAD_GARMIN_DAILY=1
+Environment=HEVYLOAD_GARMIN_HOME=/var/lib/hevyload
+Environment=HEVYLOAD_GARMIN_PYTHON=/opt/hevyload/venv/bin/python
+Environment=HEVYLOAD_GARMIN_ACCOUNTS=/etc/hevyload/accounts.txt
+Environment=HEVYLOAD_GARMIN_KEY_FILE=%d/garmin-key
+LoadCredential=garmin-key:/etc/hevyload/garmin-key
+Restart=always
+RestartSec=5
+StateDirectory=hevyload
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

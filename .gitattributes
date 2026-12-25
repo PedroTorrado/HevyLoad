@@ -1,0 +1,2 @@
+# These run on Linux, which can't read Windows line endings.
+server/** text eol=lf
