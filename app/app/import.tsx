@@ -1,22 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
+import { parse } from "date-fns";
 import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { 
-    ActivityIndicator, 
-    Alert, 
-    Pressable, 
-    ScrollView, 
-    StyleSheet, 
-    Text, 
-    TextInput, 
-    View, 
-    Platform 
-} from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Button, Screen, Section, TextLink, type } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
-import { parse } from "date-fns";
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import * as Linking from "expo-linking";
@@ -25,12 +14,6 @@ import * as XLSX from "xlsx";
 
 type StatusType = "success" | "error" | "info";
 type Status = { type: StatusType; title: string; message: string; action?: { label: string; onPress: () => void } };
-
-type PressState = { pressed: boolean; hovered?: boolean };
-const pressFeedback = ({ pressed, hovered }: PressState) => ({
-    opacity: pressed ? 0.75 : hovered ? 0.9 : 1,
-    transform: [{ scale: pressed ? 0.98 : 1 }],
-});
 
 function csvValue(value: string): string {
     return `"${value.replace(/"/g, '""')}"`;
@@ -176,7 +159,6 @@ function parseCSVLineStatic(line: string, separator: string): string[] {
 export default function Import() {
     const router = useRouter();
     const { t } = useTranslation();
-    const insets = useSafeAreaInsets();
     const colors = useThemeColor();
     const translate = (key: string, opts?: Record<string, unknown>): string =>
         String(t(key, opts as any));
@@ -190,6 +172,7 @@ export default function Import() {
     const [routeData, setRouteData] = useState<RoutePoint[] | null>(null);
     // Inline status replaces Alert.alert, which is a no-op on react-native-web
     const [status, setStatus] = useState<Status | null>(null);
+    const [confirming, setConfirming] = useState(false);
 
     const lineCount = importText.trim() ? importText.trim().split(/\r?\n/).filter(l => l.trim()).length : 0;
     const rowCount = Math.max(0, lineCount - 1);
@@ -627,6 +610,7 @@ export default function Import() {
     }
 
     async function performDeletion() {
+        setConfirming(false);
         setLoading(true);
         setProgress("Deleting data...");
         try {
@@ -658,32 +642,6 @@ export default function Import() {
             setLoading(false);
             setProgress("");
         }
-    }
-
-    async function clearAllData() {
-        const title = k("danger_title");
-        const message = k("danger_confirm");
-
-        if (Platform.OS === "web") {
-            const confirmed = window.confirm(`${title}\n\n${message}`);
-            if (confirmed) {
-                await performDeletion();
-            }
-            return;
-        }
-
-        Alert.alert(
-            title,
-            message,
-            [
-                { text: translate("common.cancel"), style: "cancel" },
-                { 
-                    text: k("delete_everything"), 
-                    style: "destructive",
-                    onPress: performDeletion
-                }
-            ]
-        );
     }
 
     function parseDate(dateStr: string): Date {
@@ -725,19 +683,7 @@ export default function Import() {
         return "Other";
     }
 
-    const handleBack = () => {
-        if (router.canGoBack()) {
-            router.back();
-        } else {
-            router.replace("/app/dashboard");
-        }
-    };
-
-    const statusColor = status
-        ? status.type === "success" ? colors.success : status.type === "error" ? colors.error : colors.tint
-        : colors.tint;
-    const statusIcon = status?.type === "success" ? "checkmark-circle" : status?.type === "error" ? "alert-circle" : "information-circle";
-    const canImport = !!importText.trim() && !loading;
+    const canImport = Boolean(importText.trim()) && !loading;
 
     function openExportGuide(url: string) {
         const openRequest = Platform.OS === "web"
@@ -753,110 +699,20 @@ export default function Import() {
     }
 
     return (
-        <View style={[styles.container, { backgroundColor: colors.background }]}>
-            {/* Header */}
-            <View style={[styles.header, { paddingTop: insets.top + 10, borderBottomColor: colors.border }]}>
-                <Pressable onPress={handleBack} style={styles.backBtn} accessibilityLabel={translate("common.back")}>
-                    <Ionicons name="chevron-back" size={28} color={colors.text} />
-                </Pressable>
-                <View style={styles.headerInfo}>
-                    <Text style={[styles.headerTitle, { color: colors.text }]} numberOfLines={1}>{k("title")}</Text>
-                    <Text style={[styles.headerSubtitle, { color: colors.secondaryText }]} numberOfLines={1}>{k("subtitle")}</Text>
-                </View>
-                <View style={styles.backBtn} />
-            </View>
+        <Screen title={k("title")} back>
+            <Text style={[type.body, { color: colors.secondaryText, marginTop: 8 }]}>{k("subtitle")}</Text>
 
-            <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]} keyboardShouldPersistTaps="handled">
-                {/* How-to */}
-                <Text style={[styles.sectionTitle, { color: colors.accentText }]}>{k("how_title")}</Text>
-                <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                    {[k("step_1"), k("step_2"), k("step_3")].map((step, i) => (
-                        <View key={i} style={[styles.stepRow, i > 0 && { marginTop: 12 }]}>
-                            <View style={[styles.stepNum, { backgroundColor: colors.tint + "1F" }]}>
-                                <Text style={[styles.stepNumText, { color: colors.tint }]}>{i + 1}</Text>
-                            </View>
-                            <Text style={[styles.stepText, { color: colors.text }]}>{step}</Text>
-                        </View>
-                    ))}
+            <Section title={k("file_section")}>
+                <Text style={[type.body, { color: colors.secondaryText }]}>{k("file_hint")}</Text>
+                <View style={styles.actions}>
+                    <Button label={k(fileName ? "change" : "select_file")} kind={importText.trim() ? "quiet" : "primary"} disabled={loading} onPress={pickFile} />
+                    {fileName ? <Button label={k("remove_file")} kind="quiet" disabled={loading} onPress={clearFile} /> : null}
                 </View>
-                <View style={[styles.exportLinksCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                    <Text style={[styles.exportLinksTitle, { color: colors.text }]}>{k("export_links_title")}</Text>
-                    <Text style={[styles.exportLinksDescription, { color: colors.secondaryText }]}>{k("export_links_description")}</Text>
-                    <Pressable onPress={() => openExportGuide("https://hevy.com/settings?export")} style={({ pressed }) => [styles.exportLink, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}>
-                        <Ionicons name="barbell-outline" size={18} color={colors.tint} />
-                        <Text style={[styles.exportLinkText, { color: colors.tint }]}>{k("hevy_export_link")}</Text>
-                        <Ionicons name="open-outline" size={16} color={colors.secondaryText} />
-                    </Pressable>
-                    <Pressable onPress={() => openExportGuide("https://entorb.net/strava-streamlit/r10_activity_list_and_excel_export")} style={({ pressed }) => [styles.exportLink, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}>
-                        <Ionicons name="navigate-outline" size={18} color={colors.tint} />
-                        <Text style={[styles.exportLinkText, { color: colors.tint }]}>{k("strava_export_link")}</Text>
-                        <Ionicons name="open-outline" size={16} color={colors.secondaryText} />
-                    </Pressable>
-                </View>
-
-                {/* File picker */}
-                <Text style={[styles.sectionTitle, { color: colors.accentText }]}>{k("file_section")}</Text>
-                {fileName ? (
-                    <View style={[styles.fileChip, { backgroundColor: colors.tint + "12", borderColor: colors.tint + "40" }]}>
-                        <View style={[styles.fileIcon, { backgroundColor: colors.tint }]}>
-                            <Ionicons name="document-text" size={20} color="#FFF" />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                            <Text style={[styles.fileName, { color: colors.text }]} numberOfLines={1}>{fileName}</Text>
-                            <Text style={[styles.fileMeta, { color: colors.secondaryText }]}>{k("file_rows", { count: rowCount })}</Text>
-                        </View>
-                        <Pressable onPress={pickFile} disabled={loading} hitSlop={6} style={(s) => [styles.chipBtn, pressFeedback(s)]}>
-                            <Text style={[styles.chipBtnText, { color: colors.tint }]}>{k("change")}</Text>
-                        </Pressable>
-                        <Pressable onPress={clearFile} disabled={loading} hitSlop={6} style={(s) => [styles.chipClose, pressFeedback(s)]} accessibilityLabel={k("remove_file")}>
-                            <Ionicons name="close" size={18} color={colors.secondaryText} />
-                        </Pressable>
-                    </View>
-                ) : (
-                    <Pressable
-                        onPress={pickFile}
-                        disabled={loading}
-                        style={({ pressed, hovered }: PressState) => [
-                            styles.dropZone,
-                            {
-                                borderColor: hovered || pressed ? colors.tint : colors.tint + "60",
-                                backgroundColor: hovered || pressed ? colors.tint + "14" : colors.tint + "08",
-                            },
-                            pressFeedback({ pressed, hovered: false }),
-                        ]}
-                    >
-                        <View style={[styles.dropIcon, { backgroundColor: colors.tint + "1F" }]}>
-                            <Ionicons name="cloud-upload" size={26} color={colors.tint} />
-                        </View>
-                        <Text style={[styles.dropTitle, { color: colors.text }]}>{k("select_file")}</Text>
-                        <Text style={[styles.dropHint, { color: colors.secondaryText }]}>{k("file_hint")}</Text>
-                    </Pressable>
-                )}
-
-                <View style={styles.divider}>
-                    <View style={[styles.line, { backgroundColor: colors.border }]} />
-                    <Text style={[styles.orText, { color: colors.secondaryText }]}>{k("or")}</Text>
-                    <View style={[styles.line, { backgroundColor: colors.border }]} />
-                </View>
-
-                {/* Paste */}
-                <View style={styles.pasteHeader}>
-                    <Text style={[styles.sectionTitle, { color: colors.accentText, marginBottom: 0, marginTop: 0 }]}>{k("paste_label")}</Text>
-                    {lineCount > 0 && (
-                        <Text style={[styles.lineCount, { color: colors.secondaryText }]}>{k("lines", { count: lineCount })}</Text>
-                    )}
-                </View>
+                {fileName ? <Text style={[type.strong, { color: colors.text, marginTop: 14 }]}>{fileName}</Text> : null}
                 <TextInput
                     multiline
-                    style={[
-                        styles.input, 
-                        { 
-                            backgroundColor: colors.card, 
-                            color: colors.text, 
-                            borderColor: colors.border 
-                        }
-                    ]}
-                    placeholder={k("paste_placeholder")}
+                    accessibilityLabel={k("paste_label")}
+                    placeholder={k("paste_label")}
                     placeholderTextColor={colors.secondaryText}
                     value={importText}
                     onChangeText={(text) => {
@@ -866,213 +722,44 @@ export default function Import() {
                     autoCapitalize="none"
                     autoCorrect={false}
                     editable={!loading}
+                    style={[styles.input, { color: colors.text, borderColor: colors.control }]}
                 />
-
-                {/* Status */}
-                {status && !loading && (
-                    <View style={[styles.statusBanner, { backgroundColor: statusColor + "14", borderColor: statusColor + "40" }]}>
-                        <Ionicons name={statusIcon} size={20} color={statusColor} />
-                        <View style={{ flex: 1 }}>
-                            <Text style={[styles.statusTitle, { color: statusColor }]}>{status.title}</Text>
-                            <Text style={[styles.statusMessage, { color: colors.text }]}>{status.message}</Text>
-                            {status.action && (
-                                <Pressable onPress={status.action.onPress} style={(s) => [styles.statusAction, { backgroundColor: statusColor }, pressFeedback(s)]}>
-                                    <Text style={styles.statusActionText}>{status.action.label}</Text>
-                                    <Ionicons name="arrow-forward" size={14} color="#FFF" />
-                                </Pressable>
-                            )}
-                        </View>
-                        <Pressable onPress={() => setStatus(null)} hitSlop={8} accessibilityLabel="Dismiss">
-                            <Ionicons name="close" size={16} color={colors.secondaryText} />
-                        </Pressable>
+                {rowCount ? <Text style={[type.small, { color: colors.secondaryText, marginTop: 8 }]}>{k("file_rows", { count: rowCount })}</Text> : null}
+                {status && !loading ? (
+                    <View accessibilityRole="alert" style={{ marginTop: 14 }}>
+                        <Text style={[type.strong, { color: status.type === "error" ? colors.error : colors.text }]}>{status.title}</Text>
+                        <Text style={[type.body, { color: colors.text }]}>{status.message}</Text>
+                        {status.action ? <TextLink label={status.action.label} onPress={status.action.onPress} /> : null}
                     </View>
-                )}
-
-                {/* Import action */}
+                ) : null}
                 {loading ? (
-                    <View style={[styles.progressCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                        <ActivityIndicator size="small" color={colors.tint} />
-                        <Text style={[styles.progressText, { color: colors.text }]} numberOfLines={2}>{progress || k("importing")}</Text>
+                    <View style={styles.progress}>
+                        <ActivityIndicator color={colors.tint} />
+                        <Text style={[type.body, { flex: 1, color: colors.text }]}>{progress || k("importing")}</Text>
                     </View>
-                ) : (
-                    <Pressable
-                        onPress={handleImport}
-                        disabled={!canImport}
-                        style={(s) => [
-                            styles.importBtn,
-                            { backgroundColor: canImport ? colors.tint : colors.secondary },
-                            canImport && pressFeedback(s),
-                        ]}
-                    >
-                        <Ionicons name="download-outline" size={18} color={canImport ? "#FFF" : colors.secondaryText} />
-                        <Text style={[styles.importBtnText, { color: canImport ? "#FFF" : colors.secondaryText }]}>
-                            {k("import_data")}{rowCount > 0 ? ` · ${rowCount}` : ""}
-                        </Text>
-                    </Pressable>
-                )}
+                ) : <View style={styles.actions}><Button label={k("import_data")} disabled={!canImport} onPress={handleImport} /></View>}
+            </Section>
 
-                {/* Danger zone */}
-                <Text style={[styles.sectionTitle, { color: colors.error, marginTop: 40 }]}>{k("danger_title")}</Text>
-                <View style={[styles.card, styles.dangerCard, { backgroundColor: colors.error + "0A", borderColor: colors.error + "40" }]}>
-                    <View style={{ flex: 1 }}>
-                        <Text style={[styles.dangerTitle, { color: colors.text }]}>{k("clear_all")}</Text>
-                        <Text style={[styles.dangerDesc, { color: colors.secondaryText }]}>{k("danger_desc")}</Text>
-                    </View>
-                    <Pressable
-                        onPress={clearAllData}
-                        disabled={loading}
-                        style={(s) => [styles.dangerBtn, { borderColor: colors.error }, pressFeedback(s), loading && { opacity: 0.4 }]}
-                    >
-                        <Ionicons name="trash-outline" size={16} color={colors.error} />
-                        <Text style={[styles.dangerBtnText, { color: colors.error }]}>{translate("common.delete")}</Text>
-                    </Pressable>
+            <Section title={k("export_links_title")}>
+                <Text style={[type.body, { color: colors.text }]}>{k("step_1")}</Text>
+                <TextLink label={k("hevy_export_link")} onPress={() => openExportGuide("https://hevy.com/settings?export")} />
+                <Text style={[type.body, { color: colors.text, marginTop: 14 }]}>{k("step_2")}</Text>
+                <TextLink label={k("strava_export_link")} onPress={() => openExportGuide("https://entorb.net/strava-streamlit/r10_activity_list_and_excel_export")} />
+            </Section>
+
+            <Section title={k("danger_title")}>
+                <Text style={[type.body, { color: colors.text }]}>{k(confirming ? "danger_confirm" : "danger_desc")}</Text>
+                <View style={styles.actions}>
+                    <Button label={k(confirming ? "delete_everything" : "clear_all")} kind="danger" disabled={loading} onPress={() => confirming ? performDeletion() : setConfirming(true)} />
+                    {confirming ? <Button label={translate("common.cancel")} kind="quiet" onPress={() => setConfirming(false)} /> : null}
                 </View>
-            </ScrollView>
-        </View>
+            </Section>
+        </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    container: { flex: 1 },
-    header: {
-        flexDirection: "row",
-        alignItems: "center",
-        justifyContent: "space-between",
-        paddingHorizontal: 16,
-        paddingBottom: 12,
-        borderBottomWidth: 1,
-    },
-    backBtn: { width: 40, height: 40, justifyContent: "center", alignItems: "center" },
-    headerInfo: { flex: 1, alignItems: "center", paddingHorizontal: 8 },
-    headerTitle: { fontSize: 16, fontWeight: "800", fontFamily: "System" },
-    headerSubtitle: { fontSize: 12, fontWeight: "600", fontFamily: "System", marginTop: 1 },
-
-    content: { padding: 16, width: "100%", maxWidth: 720, alignSelf: "center" },
-    sectionTitle: {
-        fontSize: 13,
-        fontWeight: "800",
-        textTransform: "uppercase",
-        letterSpacing: 1,
-        marginTop: 24,
-        marginBottom: 12,
-        fontFamily: "System",
-    },
-    card: { borderRadius: 16, borderWidth: 1, padding: 16 },
-
-    // How-to steps
-    stepRow: { flexDirection: "row", alignItems: "center", gap: 12 },
-    stepNum: { width: 26, height: 26, borderRadius: 8, justifyContent: "center", alignItems: "center" },
-    stepNumText: { fontSize: 12, fontWeight: "900", fontFamily: "System" },
-    stepText: { flex: 1, fontSize: 14, fontWeight: "600", lineHeight: 20, fontFamily: "System" },
-    exportLinksCard: { borderWidth: 1, borderRadius: 16, padding: 16, marginTop: 16, marginBottom: 28 },
-    exportLinksTitle: { fontSize: 15, fontWeight: "800", marginBottom: 4 },
-    exportLinksDescription: { fontSize: 13, lineHeight: 19, marginBottom: 12 },
-    exportLink: { flexDirection: "row", alignItems: "center", gap: 10, borderTopWidth: 1, paddingVertical: 13 },
-    exportLinkText: { flex: 1, fontSize: 14, fontWeight: "700" },
-
-    // File picker
-    dropZone: {
-        borderRadius: 16,
-        borderWidth: 2,
-        borderStyle: "dashed",
-        paddingVertical: 28,
-        paddingHorizontal: 16,
-        alignItems: "center",
-    },
-    dropIcon: { width: 52, height: 52, borderRadius: 26, justifyContent: "center", alignItems: "center", marginBottom: 12 },
-    dropTitle: { fontSize: 16, fontWeight: "800", fontFamily: "System" },
-    dropHint: { fontSize: 12, fontWeight: "600", marginTop: 4, fontFamily: "System" },
-
-    fileChip: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        padding: 12,
-        borderRadius: 16,
-        borderWidth: 1,
-    },
-    fileIcon: { width: 40, height: 40, borderRadius: 10, justifyContent: "center", alignItems: "center" },
-    fileName: { fontSize: 15, fontWeight: "800", fontFamily: "System" },
-    fileMeta: { fontSize: 12, fontWeight: "600", marginTop: 2, fontFamily: "System" },
-    chipBtn: { paddingHorizontal: 8, paddingVertical: 6 },
-    chipBtnText: { fontSize: 12, fontWeight: "800", fontFamily: "System" },
-    chipClose: { padding: 4 },
-
-    divider: { flexDirection: "row", alignItems: "center", marginVertical: 24, gap: 16 },
-    line: { flex: 1, height: 1 },
-    orText: { fontSize: 11, fontWeight: "900", letterSpacing: 1, fontFamily: "System" },
-
-    // Paste
-    pasteHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: 12 },
-    lineCount: { fontSize: 11, fontWeight: "700", fontFamily: "System" },
-    input: {
-        height: 220,
-        borderRadius: 16,
-        borderWidth: 1,
-        padding: 16,
-        textAlignVertical: "top",
-        fontSize: 12,
-        fontFamily: Platform.OS === "ios" ? "Courier" : "monospace",
-    },
-
-    // Status
-    statusBanner: {
-        flexDirection: "row",
-        alignItems: "flex-start",
-        gap: 12,
-        marginTop: 16,
-        padding: 14,
-        borderRadius: 14,
-        borderWidth: 1,
-    },
-    statusTitle: { fontSize: 13, fontWeight: "800", fontFamily: "System" },
-    statusMessage: { fontSize: 13, fontWeight: "500", lineHeight: 19, marginTop: 2, fontFamily: "System" },
-    statusAction: {
-        flexDirection: "row",
-        alignItems: "center",
-        alignSelf: "flex-start",
-        gap: 6,
-        marginTop: 10,
-        paddingHorizontal: 14,
-        paddingVertical: 8,
-        borderRadius: 20,
-    },
-    statusActionText: { color: "#FFF", fontSize: 13, fontWeight: "800", fontFamily: "System" },
-
-    // Import
-    progressCard: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 12,
-        marginTop: 16,
-        padding: 16,
-        borderRadius: 16,
-        borderWidth: 1,
-    },
-    progressText: { flex: 1, fontSize: 14, fontWeight: "700", fontFamily: "System" },
-    importBtn: {
-        flexDirection: "row",
-        gap: 8,
-        marginTop: 16,
-        height: 52,
-        borderRadius: 26,
-        justifyContent: "center",
-        alignItems: "center",
-    },
-    importBtnText: { fontSize: 16, fontWeight: "800", fontFamily: "System" },
-
-    // Danger zone
-    dangerCard: { flexDirection: "row", alignItems: "center", gap: 16, flexWrap: "wrap" },
-    dangerTitle: { fontSize: 15, fontWeight: "800", fontFamily: "System" },
-    dangerDesc: { fontSize: 12, fontWeight: "500", lineHeight: 18, marginTop: 4, fontFamily: "System" },
-    dangerBtn: {
-        flexDirection: "row",
-        alignItems: "center",
-        gap: 6,
-        paddingHorizontal: 16,
-        paddingVertical: 10,
-        borderRadius: 20,
-        borderWidth: 1.5,
-    },
-    dangerBtnText: { fontSize: 13, fontWeight: "800", fontFamily: "System" },
+    actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
+    input: { minHeight: 140, borderWidth: 1, borderRadius: 8, padding: 12, marginTop: 14, fontSize: 16, textAlignVertical: "top" },
+    progress: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, marginTop: 14 },
 });
