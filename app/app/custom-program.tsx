@@ -11,7 +11,7 @@ import {
     TextInput,
     View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInsets } from "../../lib/insets";
 import { useThemeColor } from "../../lib/theme";
 import {
     BlockLength,
@@ -39,7 +39,7 @@ export default function CustomProgramScreen() {
     const router = useRouter();
     const { t } = useTranslation();
     const colors = useThemeColor();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const [name, setName] = useState("");
     const [goal, setGoal] = useState<CustomGoal>("strength");
     const [sessionsPerWeek, setSessionsPerWeek] = useState(4);

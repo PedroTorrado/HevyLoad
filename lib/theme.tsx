@@ -51,6 +51,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [themeMode, setThemeModeState] = useState<ThemeMode>("auto");
+  const [ready, setReady] = useState(false);
   const systemScheme = useColorScheme() ?? "light";
 
   useEffect(() => {
@@ -59,7 +60,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (value === "light" || value === "dark" || value === "auto") {
         setThemeModeState(value);
       }
-    });
+    }).catch((error) => console.error("Error loading theme:", error)).finally(() => setReady(true));
   }, []);
 
   const setThemeMode = async (mode: ThemeMode) => {
@@ -69,6 +70,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const isDark = themeMode === "auto" ? systemScheme === "dark" : themeMode === "dark";
   const colors = isDark ? Colors.dark : Colors.light;
+
+  // The web build is drawn ahead of time without knowing the device's theme, language or size, and the browser
+  // would keep those first colours. So nothing is drawn until the theme is known.
+  if (!ready) return null;
 
   return (
     <ThemeContext.Provider value={{ themeMode, setThemeMode, colors, isDark }}>

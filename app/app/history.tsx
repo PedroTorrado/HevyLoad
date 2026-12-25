@@ -108,7 +108,7 @@ export default function History() {
                                     key={workout.id}
                                     leading={(
                                         <>
-                                            <Text style={[type.small, styles.day, { color: colors.text }]}>{dateText(workout.start_time, "EEE d")}</Text>
+                                            <Text numberOfLines={1} style={[type.small, styles.day, { color: colors.text }]}>{dateText(workout.start_time, "EEE d")}</Text>
                                             <SessionGlyph mode={mode} color={colors.text} />
                                         </>
                                     )}
@@ -132,5 +132,5 @@ export default function History() {
 
 const styles = StyleSheet.create({
     nav: { flexDirection: "row", marginRight: -10 },
-    day: { width: 52, fontWeight: "700" },
+    day: { width: 56, fontWeight: "700" },
 });

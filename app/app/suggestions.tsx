@@ -11,7 +11,7 @@ import {
     TextInput,
     View,
 } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useInsets } from "../../lib/insets";
 import { supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
 import { TrainingExerciseTarget, TrainingProgram } from "../../lib/training-program";
@@ -40,7 +40,7 @@ interface RawPerformance extends Omit<TrainingPerformance, "start_time"> {
 export default function Suggestions() {
     const router = useRouter();
     const { t } = useTranslation();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const colors = useThemeColor();
     const [sessionIndex, setSessionIndex] = useState(0);
     const [exercises, setExercises] = useState<Exercise[]>([]);

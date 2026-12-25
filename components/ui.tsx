@@ -4,8 +4,8 @@ import { enUS, pt as ptLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
 import type { ComponentProps, ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { useInsets } from "../lib/insets";
 import { formatSeconds } from "../lib/plan-goals";
 import { BAR_WEIGHT_KG, platesPerSide } from "../lib/plates";
 import { usePreferences } from "../lib/preferences";
@@ -18,26 +18,30 @@ export function useDateText() {
     return (date: string | Date, pattern: string) => format(typeof date === "string" ? parseISO(date) : date, pattern, { locale });
 }
 
+/** Phones get tighter spacing, and the menu at the bottom, within reach of the thumb. */
+export const useIsPhone = () => useWindowDimensions().width < 768;
+
 /** Page frame: a large title that scrolls with the content. Tab pages leave out `back`. */
 export function Screen({ title, back = false, action, children }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode }) {
     const router = useRouter();
-    const insets = useSafeAreaInsets();
+    const insets = useInsets();
     const colors = useThemeColor();
     const { t } = useTranslation();
+    const phone = useIsPhone();
     return (
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={[styles.screen, { paddingTop: insets.top + 24 }]}>
-            {back ? (
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={t("app.nav.back")}
-                    onPress={() => router.canGoBack() ? router.back() : router.replace("/app/dashboard")}
-                    style={styles.back}
-                >
-                    <Ionicons name="chevron-back" size={26} color={colors.text} />
-                </Pressable>
-            ) : null}
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={[styles.screen, { paddingTop: insets.top + (phone ? 12 : 24) }]}>
             <View style={styles.titleRow}>
-                <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
+                {back ? (
+                    <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={t("app.nav.back")}
+                        onPress={() => router.canGoBack() ? router.back() : router.replace("/app/dashboard")}
+                        style={styles.back}
+                    >
+                        <Ionicons name="chevron-back" size={26} color={colors.text} />
+                    </Pressable>
+                ) : null}
+                <Text accessibilityRole="header" style={[styles.title, phone && styles.titlePhone, { color: colors.text }]}>{title}</Text>
                 {action}
             </View>
             {children}
@@ -47,8 +51,9 @@ export function Screen({ title, back = false, action, children }: { title: strin
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
     const colors = useThemeColor();
+    const phone = useIsPhone();
     return (
-        <View style={styles.section}>
+        <View style={[styles.section, phone && styles.sectionPhone]}>
             <View style={styles.sectionHead}>
                 <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
                 {action}
@@ -301,10 +306,12 @@ export const type = StyleSheet.create({
 
 const styles = StyleSheet.create({
     screen: { width: "100%", maxWidth: 728, alignSelf: "center", paddingHorizontal: 24, paddingBottom: 56 },
-    back: { width: 44, height: 44, marginLeft: -10, justifyContent: "center" },
+    back: { width: 44, height: 44, marginLeft: -10, marginRight: -24, justifyContent: "center" },
     titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
-    title: { flexShrink: 1, fontSize: 34, lineHeight: 40, fontWeight: "900", letterSpacing: -0.8 },
+    title: { flex: 1, fontSize: 34, lineHeight: 40, fontWeight: "900", letterSpacing: -0.8 },
+    titlePhone: { fontSize: 28, lineHeight: 34 },
     section: { marginTop: 44 },
+    sectionPhone: { marginTop: 32 },
     sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginBottom: 8 },
     sectionTitle: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.3 },
     button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18, borderRadius: 8, borderWidth: 1 },
