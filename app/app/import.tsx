@@ -3,7 +3,8 @@ import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from "react-native";
-import { Button, Screen, Section, TextLink, type } from "../../components/ui";
+import { Button, Screen, Section, TextLink, type, useDateText } from "../../components/ui";
+import { readMeasurements, saveMeasurements } from "../../lib/measurements";
 import { supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
 import * as DocumentPicker from "expo-document-picker";
@@ -160,6 +161,7 @@ export default function Import() {
     const router = useRouter();
     const { t } = useTranslation();
     const colors = useThemeColor();
+    const dateText = useDateText();
     const translate = (key: string, opts?: Record<string, unknown>): string =>
         String(t(key, opts as any));
     const k = (key: string, opts?: Record<string, unknown>) =>
@@ -297,6 +299,27 @@ export default function Import() {
         try {
             const { data: { user } } = await supabase.auth.getUser();
             if (!user) throw new Error("User not found");
+
+            const firstLine = importText.trim().split(/\r?\n/, 1)[0];
+            const measurements = readMeasurements(importText.trim().split(/\r?\n/).filter((line) => line.trim())
+                .map((line) => parseCSVLineStatic(line, firstLine.includes("\t") ? "\t" : ",")));
+            if (measurements) {
+                if (!measurements.days.length) throw new Error(k("weight_unreadable"));
+                setProgress(k("weight_saving"));
+                const { added, latest } = await saveMeasurements(user.id, measurements.days);
+                setImportText("");
+                setFileName(null);
+                setStatus({
+                    type: "success",
+                    title: added ? k("weight_added", { count: added }) : k("weight_current"),
+                    message: [
+                        latest ? k("weight_latest", { weight: latest.weight_kg, date: dateText(latest.measured_on, "d MMMM yyyy") }) : "",
+                        measurements.skipped ? k("weight_skipped", { count: measurements.skipped }) : "",
+                    ].filter(Boolean).join(" "),
+                    action: { label: k("view_progress"), onPress: () => router.replace("/app/analytics" as any) },
+                });
+                return;
+            }
 
             // Split by lines and filter empty ones
             const normalizedImport = normalizeStravaExport(importText);
