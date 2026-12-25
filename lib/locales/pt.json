@@ -475,7 +475,8 @@
       "title": "Garmin",
       "row": "Traga as suas corridas",
       "intro": "Entre uma vez e as suas corridas do Garmin chegam quando pedir ao Claude para atualizar.",
-      "privacy": "A palavra-passe passa pelo seu próprio PC até ao Garmin e não é guardada. O PC guarda apenas uma chave de acesso.",
+      "intro_daily": "Entre uma vez e as suas corridas do Garmin chegam todos os dias.",
+      "privacy": "A palavra-passe passa pelo servidor do HevyLoad até ao Garmin e não é guardada. O servidor guarda apenas uma chave de acesso encriptada.",
       "email": "E-mail do Garmin",
       "password": "Palavra-passe do Garmin",
       "connect": "Ligar",
@@ -486,18 +487,20 @@
       "restart": "Recomeçar",
       "connected": "O Garmin está ligado.",
       "connected_hint": "Depois de uma corrida, sincronize o relógio e peça ao Claude para atualizar.",
+      "connected_hint_daily": "As corridas novas chegam uma vez por dia, depois de o relógio sincronizar.",
       "disconnect": "Desligar o Garmin",
-      "disconnect_hint": "Remove a chave de acesso do PC. As corridas já guardadas ficam.",
-      "unavailable": "Só é possível ligar o Garmin a partir do endereço seguro da app, com o PC ligado.",
-      "open": "Abrir o endereço seguro",
+      "disconnect_hint": "Remove a sua chave de acesso do servidor. As corridas já guardadas ficam.",
+      "unavailable": "Não é possível contactar o Garmin a partir deste endereço neste momento.",
+      "open": "Abrir o endereço principal",
       "retry": "Tentar novamente",
       "error": {
         "credentials": "O Garmin não aceitou esse e-mail e palavra-passe. Verifique-os e tente novamente.",
         "code": "O Garmin não aceitou esse código. Recomece para receber outro.",
         "wait": "O Garmin está a limitar as entradas. Espere alguns minutos e tente novamente.",
         "expired": "O tempo para entrar acabou. Recomece.",
-        "forbidden": "Esta conta HevyLoad não pode ligar o Garmin neste PC. Termine a sessão, volte a entrar e tente novamente.",
-        "failed": "Não foi possível contactar o Garmin. Tente novamente daqui a alguns minutos."
+        "forbidden": "O Garmin ainda não está ativo para esta conta. Peça a quem gere o HevyLoad para o adicionar.",
+        "failed": "Não foi possível contactar o Garmin. Tente novamente daqui a alguns minutos.",
+        "renew": "O Garmin terminou a sua sessão. Volte a entrar para continuar a receber as corridas."
       }
     }
   }

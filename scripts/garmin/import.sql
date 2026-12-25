@@ -1,4 +1,4 @@
--- Saves the output of "garmin.py runs". Replace USER_ID and RUNS_JSON.
+-- Saves the output of "sync.js --print". Replace USER_ID and RUNS_JSON.
 -- A run is skipped when it was imported before, or when a run from Hevy, Strava or a file covers the same time.
 do $import$
 declare
