@@ -1,22 +1,23 @@
-"""Reads runs from Garmin Connect on this PC. It only ever reads, and it talks to nobody but Garmin.
+"""Talks to Garmin Connect for the app. It only ever reads, saves nothing, and talks to nobody but Garmin.
 
-    garmin.py login            one-time sign-in; the password is not saved, only Garmin's login token
-    garmin.py runs --days 14   prints recent runs as JSON, ready for import.sql
-    garmin.py logout           deletes the saved token
-    garmin.py app-login        the same sign-in, driven by the app through api.js
+    garmin.py login   signs in: takes {"email", "password"}, then {"code"} if Garmin asks for one
+    garmin.py runs    takes {"token", "days"} and answers with recent runs
 
-The token is kept in ~/.hevyload-garmin, outside the project, so it can't be committed.
+Both take JSON lines on standard input and answer with JSON lines. api.js and sync.js run it, and store.js keeps the
+tokens. Errors are never repeated in an answer, because they could contain what was typed.
 """
 
-import argparse
-import getpass
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
-from pathlib import Path
 
-HOME = Path.home() / ".hevyload-garmin"
-TOKEN = HOME / "garmin_tokens.json"
+
+def say(**message) -> None:
+    print(json.dumps(message), flush=True)
+
+
+def hear() -> dict:
+    return json.loads(sys.stdin.readline())
 
 
 def pace(seconds: float, km: float) -> str:
@@ -63,23 +64,7 @@ def to_run(activity: dict, laps: list[dict]) -> dict | None:
 
 def login() -> None:
     from garminconnect import Garmin
-
-    HOME.mkdir(exist_ok=True)
-    print("Sign in to Garmin Connect. Your password goes only to Garmin and is not saved.\n")
-    garmin = Garmin(input("Garmin email: ").strip(), getpass.getpass("Password (hidden while you type): "),
-                    prompt_mfa=lambda: input("Code Garmin sent you: ").strip())
-    garmin.login()
-    garmin.client.dump(str(TOKEN))
-    print("\nConnected. You can close this and tell Claude to update.")
-
-
-def app_login() -> None:
-    """Sign in with details sent as JSON lines on standard input, answering with JSON lines."""
-    from garminconnect import Garmin
     from garminconnect.exceptions import GarminConnectAuthenticationError, GarminConnectTooManyRequestsError
-
-    def say(**message) -> None:
-        print(json.dumps(message), flush=True)
 
     asked = False
 
@@ -87,65 +72,50 @@ def app_login() -> None:
         nonlocal asked
         asked = True
         say(status="code")
-        return json.loads(sys.stdin.readline())["code"]
+        return hear()["code"]
 
     try:
-        details = json.loads(sys.stdin.readline())
+        details = hear()
         garmin = Garmin(details["email"], details["password"], prompt_mfa=ask_code)
         garmin.login()
-        garmin.client.dump(str(TOKEN))
-        say(status="connected")
+        if not garmin.client.di_refresh_token:  # Signed in, but with nothing that could be used again later.
+            return say(status="error", reason="failed")
+        say(status="connected", token=garmin.client.dumps())
     except GarminConnectTooManyRequestsError:
         say(status="error", reason="wait")
     except GarminConnectAuthenticationError:
         say(status="error", reason="code" if asked else "credentials")
-    except Exception:  # Never echo the error: it could repeat what was typed.
+    except Exception:
         say(status="error", reason="failed")
 
 
-def connect():
+def runs() -> None:
     from garminconnect import Garmin
+    from garminconnect.exceptions import GarminConnectAuthenticationError, GarminConnectTooManyRequestsError
 
-    if not TOKEN.exists():
-        sys.exit("Not signed in to Garmin. Run: garmin.py login")
+    asked = hear()
     garmin = Garmin()
-    garmin.login(str(TOKEN))
-    garmin.client.dump(str(TOKEN))  # Garmin renews the token as it is used.
-    return garmin
 
+    def token() -> str:
+        """Garmin replaces the token as it is used, so the newest one goes back even when something failed."""
+        return garmin.client.dumps() if garmin.client.di_refresh_token else asked["token"]
 
-def runs(days: int) -> None:
-    garmin = connect()
-    today = date.today()
-    found = []
-    for activity in garmin.get_activities_by_date((today - timedelta(days=days)).isoformat(), today.isoformat(), "running"):
-        laps = (garmin.get_activity_splits(str(activity["activityId"])) or {}).get("lapDTOs") or []
-        if run := to_run(activity, laps):
-            found.append(run)
-    print(json.dumps(found, ensure_ascii=True))
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Read runs from Garmin Connect")
-    commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("login")
-    commands.add_parser("logout")
-    commands.add_parser("app-login")
-    commands.add_parser("runs").add_argument("--days", type=int, default=14)
-    args = parser.parse_args()
-    if args.command == "app-login":
-        return app_login()
-    if args.command == "logout":
-        TOKEN.unlink(missing_ok=True)
-        print("Signed out on this PC.")
-        return
     try:
-        login() if args.command == "login" else runs(args.days)
-    except KeyboardInterrupt:
-        sys.exit("\nStopped.")
-    except Exception as error:  # A short reason is more use here than a stack trace.
-        sys.exit(f"\nGarmin: {error}")
+        garmin.login(asked["token"])
+        today, found = date.today(), []
+        first = today - timedelta(days=asked["days"])
+        for activity in garmin.get_activities_by_date(first.isoformat(), today.isoformat(), "running"):
+            laps = (garmin.get_activity_splits(str(activity["activityId"])) or {}).get("lapDTOs") or []
+            if run := to_run(activity, laps):
+                found.append(run)
+        say(status="ok", token=token(), runs=found)
+    except GarminConnectTooManyRequestsError:
+        say(status="error", reason="wait", token=token())
+    except GarminConnectAuthenticationError:
+        say(status="error", reason="renew", token=token())
+    except Exception:
+        say(status="error", reason="failed", token=token())
 
 
 if __name__ == "__main__":
-    main()
+    {"login": login, "runs": runs}[sys.argv[1]]()

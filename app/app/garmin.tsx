@@ -8,8 +8,9 @@ import { useThemeColor } from "../../lib/theme";
 /** Where scripts/serve-web.js answers, for when the app was opened from somewhere else. */
 const APP_ADDRESS = process.env.EXPO_PUBLIC_APP_ADDRESS;
 
-type Status = "loading" | "unavailable" | "disconnected" | "code" | "connected";
-type Reply = { status: Status | "error"; reason?: string };
+type Status = "loading" | "unavailable" | "forbidden" | "disconnected" | "code" | "connected";
+/** `daily` means the server fetches runs by itself. */
+type Reply = { status: Status | "error"; reason?: string; daily?: boolean };
 
 async function ask(method: "GET" | "POST" | "DELETE", path = "", body?: object): Promise<Reply | null> {
     const { data: { session } } = await supabase.auth.getSession();
@@ -32,14 +33,16 @@ export default function Garmin() {
     const [status, setStatus] = useState<Status>("loading");
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(false);
+    const [daily, setDaily] = useState(false);
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
     const [code, setCode] = useState("");
 
     const show = useCallback((reply: Reply | null, onError: Status) => {
         if (!reply) return setStatus("unavailable");
+        if (reply.daily !== undefined) setDaily(reply.daily);
         setError(reply.status === "error" ? reply.reason ?? "failed" : "");
-        setStatus(reply.status === "error" ? onError : reply.status);
+        setStatus(reply.reason === "forbidden" ? "forbidden" : reply.status === "error" ? onError : reply.status);
     }, []);
     const load = useCallback(async () => show(await ask("GET"), "disconnected"), [show]);
     useEffect(() => { load(); }, [load]);
@@ -71,7 +74,7 @@ export default function Garmin() {
 
             {status === "disconnected" ? (
                 <>
-                    <Text style={[...text, { marginTop: 8 }]}>{t("app.garmin.intro")}</Text>
+                    <Text style={[...text, { marginTop: 8 }]}>{t(daily ? "app.garmin.intro_daily" : "app.garmin.intro")}</Text>
                     <Field label={t("app.garmin.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="off" keyboardType="email-address" />
                     <Field label={t("app.garmin.password")} value={password} onChangeText={setPassword} secureTextEntry autoComplete="off" onSubmitEditing={connect} />
                     <Text style={[...text, { marginTop: 14 }]}>{t("app.garmin.privacy")}</Text>
@@ -91,7 +94,7 @@ export default function Garmin() {
             {status === "connected" ? (
                 <>
                     <Text style={[type.strong, { color: colors.text, marginTop: 16 }]}>{t("app.garmin.connected")}</Text>
-                    <Text style={text}>{t("app.garmin.connected_hint")}</Text>
+                    <Text style={text}>{t(daily ? "app.garmin.connected_hint_daily" : "app.garmin.connected_hint")}</Text>
                     <Text style={[...text, { marginTop: 36 }]}>{t("app.garmin.disconnect_hint")}</Text>
                     <View style={styles.actions}><Button label={t("app.garmin.disconnect")} kind="danger" disabled={busy} onPress={() => send("DELETE")} /></View>
                 </>
