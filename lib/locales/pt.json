@@ -446,6 +446,36 @@
       "all_records": "Ver todos os recordes",
       "empty": "Adicione o primeiro treino para ver aqui o progresso.",
       "error": "Não foi possível carregar o progresso. Verifique a ligação e tente novamente."
+    },
+    "garmin": {
+      "section": "Apps ligadas",
+      "title": "Garmin",
+      "row": "Traga as suas corridas",
+      "intro": "Entre uma vez e as suas corridas do Garmin chegam quando pedir ao Claude para atualizar.",
+      "privacy": "A palavra-passe passa pelo seu próprio PC até ao Garmin e não é guardada. O PC guarda apenas uma chave de acesso.",
+      "email": "E-mail do Garmin",
+      "password": "Palavra-passe do Garmin",
+      "connect": "Ligar",
+      "connecting": "A ligar ao Garmin",
+      "code_hint": "O Garmin enviou-lhe um código por e-mail ou SMS. Introduza-o aqui.",
+      "code": "Código",
+      "confirm": "Confirmar",
+      "restart": "Recomeçar",
+      "connected": "O Garmin está ligado.",
+      "connected_hint": "Depois de uma corrida, sincronize o relógio e peça ao Claude para atualizar.",
+      "disconnect": "Desligar o Garmin",
+      "disconnect_hint": "Remove a chave de acesso do PC. As corridas já guardadas ficam.",
+      "unavailable": "Só é possível ligar o Garmin a partir do endereço seguro da app, com o PC ligado.",
+      "open": "Abrir o endereço seguro",
+      "retry": "Tentar novamente",
+      "error": {
+        "credentials": "O Garmin não aceitou esse e-mail e palavra-passe. Verifique-os e tente novamente.",
+        "code": "O Garmin não aceitou esse código. Recomece para receber outro.",
+        "wait": "O Garmin está a limitar as entradas. Espere alguns minutos e tente novamente.",
+        "expired": "O tempo para entrar acabou. Recomece.",
+        "forbidden": "Esta conta HevyLoad não pode ligar o Garmin neste PC. Termine a sessão, volte a entrar e tente novamente.",
+        "failed": "Não foi possível contactar o Garmin. Tente novamente daqui a alguns minutos."
+      }
     }
   }
 }

@@ -196,6 +196,9 @@ export default function Profile() {
                 ) : null}
             </Section>
 
+            <Section title={t("app.garmin.section")}>
+                <Row title={t("app.garmin.title")} detail={t("app.garmin.row")} onPress={() => router.push("/app/garmin" as any)} />
+            </Section>
             <Section title={t("app.profile.theme")}>
                 <Choices value={themeMode} onChange={setThemeMode} options={(["auto", "light", "dark"] as const).map((value) => ({ value, label: t(`app.profile.theme_${value}`) }))} />
             </Section>
