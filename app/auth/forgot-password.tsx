@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { AuthPage } from "../../components/auth-page";
+import { Form } from "../../components/form";
 import { Button, Field } from "../../components/ui";
 import * as Linking from "expo-linking";
 import { useTranslation } from "react-i18next";
@@ -37,10 +38,14 @@ export default function ForgotPassword() {
     return (
         <AuthPage title={t("auth.forgot_password.title")} text={t(success ? "auth.forgot_password.success" : "auth.forgot_password.subtitle")} error={error} footer={{ label: t("auth.forgot_password.back_to_signin"), route: "/auth/signin" }}>
             {success ? null : (
-                <>
-                    <Field label={t("auth.signin.email")} value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" onSubmitEditing={handleReset} />
-                    <View style={{ marginTop: 24 }}><Button label={t(loading ? "common.loading" : "auth.forgot_password.action")} disabled={loading} onPress={handleReset} /></View>
-                </>
+                <Form onSubmit={handleReset}>
+                    {(submit) => (
+                        <>
+                            <Field label={t("auth.signin.email")} value={email} onChangeText={setEmail} autoCapitalize="none" id="email" autoComplete="email" keyboardType="email-address" onSubmitEditing={submit} />
+                            <View style={{ marginTop: 24 }}><Button label={t(loading ? "common.loading" : "auth.forgot_password.action")} disabled={loading} onPress={submit} /></View>
+                        </>
+                    )}
+                </Form>
             )}
         </AuthPage>
     );
