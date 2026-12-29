@@ -9,6 +9,7 @@
     "web": "expo start --web",
     "lint": "eslint app lib",
     "typecheck": "tsc --noEmit",
+    "test": "node --test supabase/tests/*.test.mjs",
     "build:web": "expo export --platform web",
     "server:pack": "npm run build:web && node server/pack.js"
   },
@@ -59,6 +60,7 @@
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/react": "~19.1.0",
     "babel-plugin-module-resolver": "^5.0.2",
     "eslint": "^9.25.0",
