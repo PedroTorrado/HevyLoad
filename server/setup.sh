@@ -45,7 +45,7 @@ echo "Installing the Garmin tool"
 echo "Installing the app"
 rm -rf /opt/hevyload/app.new
 install -d -m 755 /opt/hevyload/app.new
-cp -r "$here/.env" "$here/dist" "$here/scripts" "$here/server" /opt/hevyload/app.new/
+cp -r "$here/.env" "$here/dist" "$here/scripts" "$here/cloudflare" "$here/server" /opt/hevyload/app.new/
 chown -R root:root /opt/hevyload/app.new
 chmod -R u=rwX,go=rX /opt/hevyload/app.new
 rm -rf /opt/hevyload/app.old
