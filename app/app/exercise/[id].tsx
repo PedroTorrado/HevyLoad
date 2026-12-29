@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text } from "react-native";
+import { Text } from "../../../components/text";
 import { LineChart, type ChartPoint } from "../../../components/line-chart";
 import { Choices, IconButton, Loading, Notice, Row, Screen, Section, TextLink, type, useDateText } from "../../../components/ui";
 import { getLocalYYYYMMDD } from "../../../lib/date-utils";

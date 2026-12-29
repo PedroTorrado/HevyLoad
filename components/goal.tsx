@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "./text";
+import { useHardware } from "../lib/hardware";
 import type { GoalStatus, PlanGoal } from "../lib/plan-goals";
 import { kindOf, useKindColor, useThemeColor } from "../lib/theme";
 import { KilometreBlocks, LoadedBar, type } from "./ui";
@@ -32,12 +34,19 @@ export function GoalTrack({ goal, ends = false }: { goal: PlanGoal; ends?: boole
     const grown = useGrow();
     const color = useKindColor()(kindOf(goalMode(goal)));
     const part = goalPart(goal);
+    const hardware = useHardware();
     if (part === null) return null;
     return (
         <View accessible={false}>
-            <View style={[styles.track, { backgroundColor: colors.secondary }]}>
-                <View style={{ width: `${Math.max(3, part * 100 * grown)}%`, height: "100%", borderRadius: 6, backgroundColor: color }} />
-            </View>
+            {hardware ? (
+                <View style={styles.lamps}>
+                    {Array.from({ length: 24 }, (_, index) => <View key={index} style={[styles.lamp, { backgroundColor: index < Math.max(1, Math.round(part * grown * 24)) ? color : colors.secondary }]} />)}
+                </View>
+            ) : (
+                <View style={[styles.track, { backgroundColor: colors.secondary }]}>
+                    <View style={{ width: `${Math.max(3, part * 100 * grown)}%`, height: "100%", borderRadius: 6, backgroundColor: color }} />
+                </View>
+            )}
             {ends && goal.baseline_text ? (
                 <View style={styles.between}>
                     <Text style={[type.small, { color: colors.secondaryText }]}>{goal.baseline_text}</Text>
@@ -88,6 +97,8 @@ export function GoalDetail({ goal }: { goal: PlanGoal }) {
 
 const styles = StyleSheet.create({
     track: { height: 12, borderRadius: 6, overflow: "hidden" },
+    lamps: { flexDirection: "row", gap: 3 },
+    lamp: { flex: 1, height: 12, borderRadius: 1.5 },
     between: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 12 },
     state: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

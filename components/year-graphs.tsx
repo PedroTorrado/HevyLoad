@@ -1,7 +1,9 @@
 import { getDayOfYear, parseISO } from "date-fns";
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import { useHardware } from "../lib/hardware";
+import { Text } from "./text";
 import { NUMBERS, useThemeColor } from "../lib/theme";
 import type { YearWeek } from "../lib/year-stats";
 import { GAP, type, useDateText, useIsPhone, useIsWide } from "./ui";
@@ -103,13 +105,14 @@ export function YearWheel({ year, weeks, total, label, hours, summary }: { year:
 export function Tile({ value, label, corner, selected, full = false, onPress, children }: { value: string; label: string; corner?: ReactNode; selected?: boolean; /** The whole width on a phone. */ full?: boolean; onPress?: () => void; children?: ReactNode }) {
     const colors = useThemeColor();
     const phone = useIsPhone();
+    const hardware = useHardware();
     return (
         <Pressable
             accessibilityRole={onPress ? "button" : undefined}
             accessibilityState={selected === undefined ? undefined : { selected }}
             disabled={!onPress}
             onPress={onPress}
-            style={({ pressed }) => [styles.tile, onPress ? [styles.tileBox, phone && styles.tilePhone, { backgroundColor: colors.surface, borderColor: selected ? colors.shape : colors.border }] : { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: 10 }, phone && full && { flexBasis: "100%" }, { opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.tile, onPress ? [styles.tileBox, phone && styles.tilePhone, { backgroundColor: colors.surface, borderColor: selected ? colors.shape : colors.border }] : { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: 10 }, phone && full && { flexBasis: "100%" }, { opacity: pressed && !hardware ? 0.7 : 1 }, onPress && hardware && { ...hardware.key(pressed || Boolean(selected)), ...(selected && { borderColor: colors.text, borderWidth: 1.5 }) }]}
         >
             <Text style={[phone ? styles.valuePhone : styles.value, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
             <View style={styles.tileLabel}>

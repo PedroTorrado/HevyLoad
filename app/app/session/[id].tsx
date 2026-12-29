@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../../../components/text";
 import { isDone, SessionMark } from "../../../components/glance";
 import { MadeChange, SessionPrescription, useSessionSummary } from "../../../components/plan-parts";
 import { RunAbout } from "../../../components/run-about";

@@ -3,7 +3,9 @@ import { addDays, differenceInCalendarDays, parseISO, startOfWeek, subWeeks } fr
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { useHardware } from "../../lib/hardware";
+import { Text } from "../../components/text";
 import { isDone, Ring, SessionMark, WeekPlan } from "../../components/glance";
 import { GoalDetail, goalName } from "../../components/goal";
 import { SessionPrescription, useSessionSummary } from "../../components/plan-parts";
@@ -65,6 +67,7 @@ export default function Today() {
     const router = useRouter();
     const { t, i18n } = useTranslation();
     const colors = useThemeColor();
+    const hardware = useHardware();
     const dateText = useDateText();
     const summarize = useSessionSummary();
     const [data, setData] = useState<TodayData | null>(null);
@@ -138,7 +141,7 @@ export default function Today() {
         <Screen title={date.charAt(0).toUpperCase() + date.slice(1)} wide action={profile}>
             {plan ? null : <Notice text={t("app.today.no_plan")} action={t("app.today.import_plan")} onAction={() => open("/app/plan-file")} />}
             {suggestions.length ? (
-                <Pressable accessibilityRole="button" onPress={() => firstWaiting ? openWorkout(firstWaiting.id) : open("/app/program-calendar")} style={({ pressed }) => [styles.waiting, { backgroundColor: colors.suggestion, opacity: pressed ? 0.7 : 1 }]}>
+                <Pressable accessibilityRole="button" onPress={() => firstWaiting ? openWorkout(firstWaiting.id) : open("/app/program-calendar")} style={({ pressed }) => [styles.waiting, { backgroundColor: colors.suggestion, opacity: pressed ? 0.7 : 1 }, hardware?.panel]}>
                     <Ionicons name="sparkles" size={20} color={colors.text} />
                     <Text style={[type.strong, { flex: 1, color: colors.text }]}>{t("app.today.waiting", { count: suggestions.length })}</Text>
                     <Text style={[type.strong, { color: colors.text, textDecorationLine: "underline" }]}>{t("app.today.review")}</Text>

@@ -1,7 +1,8 @@
 import type { OAuthGrant } from "@supabase/supabase-js";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Loading, Row, Screen, Section, type, useDateText } from "../../components/ui";
 import { publicAddress } from "../../lib/address";
 import { supabase } from "../../lib/supabase";

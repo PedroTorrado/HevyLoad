@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "./text";
 import type { Stat } from "../lib/health-stats";
 import { compareWithUsual, measureOf, recentRange, usual, type HealthDay, type Measure, type Recovery } from "../lib/recovery";
 import { useThemeColor } from "../lib/theme";

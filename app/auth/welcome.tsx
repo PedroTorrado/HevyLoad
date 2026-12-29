@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../components/text";
 import { AuthPage } from "../../components/auth-page";
 import { Button, type } from "../../components/ui";
 import { useThemeColor } from "../../lib/theme";

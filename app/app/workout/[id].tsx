@@ -1,8 +1,9 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Polyline } from "react-native-svg";
+import { Text } from "../../../components/text";
 import { KilometreBlocks, Loading, Notice, Row, Screen, Section, TextLink, type, useDateText } from "../../../components/ui";
 import { formatSeconds } from "../../../lib/plan-goals";
 import type { RoutePoint } from "../../../lib/route";

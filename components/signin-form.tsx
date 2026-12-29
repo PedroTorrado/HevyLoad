@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "./text";
 import { authErrorKey } from "../lib/auth-error";
 import { supabase } from "../lib/supabase";
 import { useThemeColor } from "../lib/theme";

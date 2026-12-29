@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./text";
 import { describeEdit, mainBarbellLift, prescription, type ChangeLine, type PlanChange, type PlanSession } from "../lib/plan";
 import { KINDS, useKindColor, useThemeColor, type Kind } from "../lib/theme";
 import { Button, KilometreBlocks, LoadedBar, TextLink, type, useDateText } from "./ui";

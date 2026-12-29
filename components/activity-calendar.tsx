@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { PanResponder, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "./text";
 import { getLocalYYYYMMDD } from "../lib/date-utils";
 import { useThemeColor } from "../lib/theme";
 import { isRunName, type TrainingWorkout } from "../lib/training";

@@ -1,7 +1,8 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "../../components/text";
 import { Change, Radar, Spark } from "../../components/glance";
 import { LineChart } from "../../components/line-chart";
 import { Board, Choices, Loading, MonthBars, Notice, Panel, Row, Screen, Section, ShareBars, TextLink, type, useDateText } from "../../components/ui";

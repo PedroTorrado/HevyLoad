@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useHardware } from "../lib/hardware";
+import { Text } from "./text";
 import { describeStep, describeSteps, type RunStep, type RunSteps } from "../cloudflare/run-steps.mjs";
 import { garminProblem, garminState, sendToGarmin, type GarminSendResult } from "../lib/garmin-workouts";
 import type { PlanSession } from "../lib/plan";
@@ -35,6 +37,7 @@ export function StepList({ steps }: { steps: RunSteps }) {
 export function GarminSend({ session }: { session: PlanSession }) {
     const { t, i18n } = useTranslation();
     const colors = useThemeColor();
+    const hardware = useHardware();
     const dateText = useDateText();
     const [state, setState] = useState<"none" | "sent" | "changed" | null>(null);
     const [asking, setAsking] = useState(false);
@@ -64,7 +67,7 @@ export function GarminSend({ session }: { session: PlanSession }) {
 
     if (asking) {
         return (
-            <View style={[styles.ask, { backgroundColor: colors.suggestion }]}>
+            <View style={[styles.ask, { backgroundColor: colors.suggestion }, hardware?.panel]}>
                 <Text style={[type.strong, { color: colors.text }]}>{t("app.send.ask", { date: dateText(session.date, "EEEE d MMMM") })}</Text>
                 <Text style={[type.body, { color: colors.text, marginTop: 6 }]}>{session.title}</Text>
                 <Text style={[type.body, { color: colors.text }]}>{describeSteps(session.details!.run_steps!, i18n.language)}</Text>

@@ -109,8 +109,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (!ready) return;
     const { family, file } = NUMBER_STYLES[look.numbers];
     loadAsync({ [family]: file }).catch((error) => console.error("Error loading the number style:", error));
-    if (Platform.OS === "web") document.documentElement.style.setProperty("--numbers", family);
+    if (Platform.OS === "web") document.documentElement.style.setProperty("--numbers", `${family}, ${NUMBER_STYLES.tall.family}`);
   }, [ready, look.numbers]);
+
+  useEffect(() => {
+    // The words in charts are not our Text, so the page's own style (in +html.tsx) looks after them.
+    if (ready && Platform.OS === "web") document.documentElement.dataset.build = look.build;
+  }, [ready, look.build]);
 
   useEffect(() => {
     if (!ready || Platform.OS !== "web") return;

@@ -1,7 +1,8 @@
 import type { OAuthAuthorizationDetails, Session } from "@supabase/supabase-js";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../components/text";
 import { AuthPage } from "../../components/auth-page";
 import { SignInForm } from "../../components/signin-form";
 import { Button, Loading, TextLink, type } from "../../components/ui";

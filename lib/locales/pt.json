@@ -750,32 +750,44 @@
     },
     "look": {
       "title": "Ao seu gosto",
-      "row": "Cores, estilo dos números e marca de feito",
+      "row": "Aspetos prontos a usar, cores e números",
       "hint": "Fica guardado neste dispositivo, por isso o telemóvel e o computador podem ter aspetos diferentes.",
       "surprise": "Surpreenda-me",
-      "reset": "Voltar ao início",
       "mode": "Claro ou escuro",
+      "ready": "Prontos a usar",
+      "ready_looks": {
+        "original": "Original",
+        "machine": "Máquina"
+      },
+      "build": "Construção",
+      "builds": {
+        "soft": "Suave",
+        "hardware": "Aparelho"
+      },
       "palette": "Fundo",
       "palettes": {
         "slate": "Ardósia",
         "sand": "Areia",
         "plum": "Ameixa",
         "moss": "Musgo",
-        "iron": "Ferro"
+        "iron": "Ferro",
+        "aluminium": "Alumínio"
       },
       "sessions": "Cores das sessões",
       "session_sets": {
         "classic": "Clássico",
         "dusk": "Crepúsculo",
         "candy": "Doce",
-        "berry": "Amora"
+        "berry": "Amora",
+        "knobs": "Botões"
       },
       "numbers": "Números",
       "number_styles": {
         "tall": "Alto",
         "stencil": "Stencil",
         "scoreboard": "Marcador",
-        "chalk": "Giz"
+        "chalk": "Giz",
+        "display": "Visor"
       },
       "done": "Marca de feito",
       "done_marks": {

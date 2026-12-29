@@ -730,32 +730,44 @@
     },
     "look": {
       "title": "Make it yours",
-      "row": "Colours, number style and done mark",
+      "row": "Ready-made looks, colours and numbers",
       "hint": "Saved on this device, so your phone and computer can each have their own look.",
       "surprise": "Surprise me",
-      "reset": "Back to the start",
       "mode": "Light or dark",
+      "ready": "Ready-made",
+      "ready_looks": {
+        "original": "Original",
+        "machine": "Machine"
+      },
+      "build": "Build",
+      "builds": {
+        "soft": "Soft",
+        "hardware": "Hardware"
+      },
       "palette": "Background",
       "palettes": {
         "slate": "Slate",
         "sand": "Sand",
         "plum": "Plum",
         "moss": "Moss",
-        "iron": "Iron"
+        "iron": "Iron",
+        "aluminium": "Aluminium"
       },
       "sessions": "Session colours",
       "session_sets": {
         "classic": "Classic",
         "dusk": "Dusk",
         "candy": "Candy",
-        "berry": "Berry"
+        "berry": "Berry",
+        "knobs": "Knobs"
       },
       "numbers": "Numbers",
       "number_styles": {
         "tall": "Tall",
         "stencil": "Stencil",
         "scoreboard": "Scoreboard",
-        "chalk": "Chalk"
+        "chalk": "Chalk",
+        "display": "Display"
       },
       "done": "Done mark",
       "done_marks": {

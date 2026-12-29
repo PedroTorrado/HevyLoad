@@ -1,7 +1,8 @@
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Text, View } from "react-native";
+import { View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Loading, Notice, Row, Screen, Section, type, useDateText } from "../../components/ui";
 import { useThemeColor } from "../../lib/theme";
 import { findRecords, loadTraining, type TrainingRecord } from "../../lib/training";

@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../../components/text";
 import { useIsPhone } from "../../components/ui";
+import { useHardware } from "../../lib/hardware";
 import { useInsets } from "../../lib/insets";
 import { useThemeColor } from "../../lib/theme";
 
@@ -22,13 +24,14 @@ function TabBar({ wide }: { wide: boolean }) {
     const insets = useInsets();
     const colors = useThemeColor();
     const { t } = useTranslation();
+    const hardware = useHardware();
     // A phone has room for six. The year opens from Progress there.
     const tabs = wide ? TABS : TABS.filter((tab) => tab.key !== "year");
     return (
         <View
             accessibilityRole="tablist"
             style={[
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                { backgroundColor: hardware ? colors.background : colors.surface, borderColor: hardware ? colors.rule : colors.border },
                 wide ? [styles.rail, { paddingTop: insets.top + 20 }] : [styles.bar, { paddingBottom: insets.bottom }],
             ]}
         >
@@ -44,7 +47,7 @@ function TabBar({ wide }: { wide: boolean }) {
                         onPress={() => { if (pathname !== tab.route) router.replace(tab.route as any); }}
                         style={[styles.tab, wide ? styles.tabWide : styles.tabNarrow]}
                     >
-                        <View style={[styles.icon, active && { backgroundColor: colors.shape }]}>
+                        <View style={[styles.icon, active && { backgroundColor: colors.shape }, hardware?.key(active, active ? colors.shape : undefined)]}>
                             <Ionicons name={active ? tab.icon : `${tab.icon}-outline`} size={20} color={active ? colors.background : color} />
                         </View>
                         <Text numberOfLines={1} style={[styles.label, { color, fontWeight: active ? "700" : "400" }]}>{t(`app.nav.${tab.key}`)}</Text>
