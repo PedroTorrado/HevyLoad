@@ -10,7 +10,7 @@ import { Tile, Tiles } from "../../components/year-graphs";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
 import { loadWeighIns, type WeighIn } from "../../lib/measurements";
 import { loadPlanProgress, type PlanGoal } from "../../lib/plan-goals";
-import { dotsPoints, estimateOneRepMax, getSbdLift, type SbdLift } from "../../lib/strength";
+import { dotsPoints, getSbdLift, type SbdLift } from "../../lib/strength";
 import { currentUser, supabase } from "../../lib/supabase";
 import { NUMBERS, useThemeColor } from "../../lib/theme";
 import { dotsHistory, findRecords, loadTraining, summarizeMonths, type TrainingWorkout } from "../../lib/training";
@@ -71,6 +71,7 @@ export default function Progress() {
     }, []);
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
+    const dots = useMemo(() => data ? dotsHistory(data.workouts, data.weighIns, data.female) : [], [data]);
     const view = useMemo(() => {
         if (!data) return null;
         const now = new Date();
@@ -80,13 +81,10 @@ export default function Progress() {
         const months = summarizeMonths(data.workouts, findRecords(data.workouts), first, last);
         const muscles = new Map<string, number>();
         const exercises = new Map<string, { id: string; name: string; count: number }>();
-        const best = { squat: 0, bench: 0, deadlift: 0 };
         for (const workout of data.workouts) {
             const start = new Date(workout.start_time);
+            if (start < first || start >= end) continue;
             for (const set of workout.sets) {
-                const key = getSbdLift(set.exercises?.name);
-                if (key) best[key] = Math.max(best[key], estimateOneRepMax(set.weight_kg, set.reps) ?? 0);
-                if (start < first || start >= end) continue;
                 const muscle = set.exercises?.muscle_group ?? "Other";
                 muscles.set(muscle, (muscles.get(muscle) ?? 0) + 1);
                 const exercise = exercises.get(set.exercise_id) ?? { id: set.exercise_id, name: set.exercises?.name ?? "", count: 0 };
@@ -94,20 +92,22 @@ export default function Progress() {
                 exercises.set(set.exercise_id, exercise);
             }
         }
+        const best = (lift: SbdLift) => Math.max(0, ...months.map((item) => item.lifts[lift]));
+        const inPeriod = (date: string) => date >= getLocalYYYYMMDD(first) && date < getLocalYYYYMMDD(end);
+        const weights = data.weighIns.filter((item) => inPeriod(item.measured_on));
         return {
             months,
             sets: [...muscles.values()].reduce((sum, count) => sum + count, 0),
-            best,
-            weights: data.weighIns
-                .filter((item) => item.measured_on >= getLocalYYYYMMDD(first) && item.measured_on < getLocalYYYYMMDD(end))
-                .map((item) => ({ id: item.measured_on, date: item.measured_on, value: item.weight_kg, record: false })),
+            best: { squat: best("squat"), bench: best("bench"), deadlift: best("deadlift") },
+            dots: dots.filter((item) => inPeriod(item.date)),
+            /** What the lifter weighed then. The profile only knows the weight of today. */
+            bodyweight: weights[weights.length - 1]?.weight_kg ?? (end > now ? data.bodyweight : null),
+            weights: weights.map((item) => ({ id: item.measured_on, date: item.measured_on, value: item.weight_kg, record: false })),
             muscles: [...muscles].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count).slice(0, 6),
             exercises: [...exercises.values()].sort((a, b) => b.count - a.count).slice(0, 5),
             years: [...new Set(data.workouts.map((workout) => new Date(workout.start_time).getFullYear()))].sort((a, b) => b - a).slice(0, 5),
         };
-    }, [data, year]);
-
-    const dots = useMemo(() => data ? dotsHistory(data.workouts, data.weighIns, data.female) : [], [data]);
+    }, [data, dots, year]);
 
     if (!data || !view) {
         return (
@@ -129,13 +129,16 @@ export default function Progress() {
     }[measure];
     const today = getLocalYYYYMMDD();
     const targetOf = (lift: SbdLift) => data.goals.find((goal) => goal.kind === "lift_rm" && goal.target_date >= today && goal.status !== "achieved" && getSbdLift(goal.label) === lift);
-    const total = view.best.squat + view.best.bench + view.best.deadlift;
+    const lifted = LIFTS.filter((value) => view.best[value] > 0);
+    /** Only a total when there is something for all three. */
+    const total = lifted.length === LIFTS.length ? view.best.squat + view.best.bench + view.best.deadlift : 0;
+    const bodyweight = view.bodyweight;
     const weighIn = view.weights.find((item) => item.id === weighDay) ?? view.weights[view.weights.length - 1];
-    const now = dots[dots.length - 1];
-    const then = dots.slice(0, -1).find((item) => item.date === dotsMonth) ?? dots[0];
+    const now = view.dots[view.dots.length - 1];
+    const then = view.dots.slice(0, -1).find((item) => item.date === dotsMonth) ?? view.dots[0];
     const amount = (value: number) => value.toLocaleString(i18n.language, { maximumFractionDigits: 1 });
     const change = (value: number) => Math.abs(value) < 0.05 ? "0" : `${value > 0 ? "+" : "−"}${amount(Math.abs(value))}`;
-    const gains = dots.length > 1 ? [
+    const gains = view.dots.length > 1 ? [
         ...LIFTS.map((value) => ({ label: t(`app.progress.${value}`), size: now.lifts[value] - then.lifts[value], better: true })),
         { label: t("app.progress.weight"), size: now.bodyweight - then.bodyweight, better: false },
     ] : [];
@@ -150,15 +153,15 @@ export default function Progress() {
             />
 
             <Board>
-            {total > 0 ? (
+            {lifted.length ? (
                 <Panel>
-                    <Text style={[styles.total, { color: colors.text }]}>{number(total)} kg</Text>
-                    <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.progress.total")}</Text>
+                    {total ? <Text style={[styles.total, { color: colors.text }]}>{number(total)} kg</Text> : null}
+                    <Text style={[type.small, { color: colors.secondaryText }]}>{t(`app.progress.${total ? "total" : "best"}_${year ? "year" : "recent"}`, { year })}</Text>
                     <View style={styles.parts} accessible={false}>
-                        {LIFTS.map((value, index) => <View key={value} style={{ flex: view.best[value], borderRadius: 6, backgroundColor: colors.tint, opacity: 1 - index * 0.28 }} />)}
+                        {lifted.map((value) => <View key={value} style={{ flex: view.best[value], borderRadius: 6, backgroundColor: colors.tint, opacity: 1 - LIFTS.indexOf(value) * 0.28 }} />)}
                     </View>
                     <View style={{ flexDirection: "row", gap: 4 }}>
-                        {LIFTS.map((value) => (
+                        {lifted.map((value) => (
                             <View key={value} style={{ flex: view.best[value], minWidth: 0 }}>
                                 <Text style={[type.count, { color: colors.text }]}>{number(view.best[value])}</Text>
                                 <Text style={[type.small, { color: colors.secondaryText }]}>{t(`app.progress.${value}`)}</Text>
@@ -168,11 +171,11 @@ export default function Progress() {
                 </Panel>
             ) : null}
 
-            {total > 0 && data.bodyweight ? (
+            {total && bodyweight ? (
                 <Tiles column="right" row>
-                    <Tile value={`${number(total / data.bodyweight, 1)}×`} label={t("app.progress.times")} />
-                    <Tile value={number(now?.points ?? dotsPoints(total, data.bodyweight, data.female))} label="DOTS" />
-                    <Tile value={number(wilks(total, data.bodyweight, !data.female))} label="Wilks" />
+                    <Tile value={`${number(total / bodyweight, 1)}×`} label={t("app.progress.times")} />
+                    <Tile value={number(now?.points ?? dotsPoints(total, bodyweight, data.female))} label="DOTS" />
+                    <Tile value={number(wilks(total, bodyweight, !data.female))} label="Wilks" />
                 </Tiles>
             ) : null}
 
@@ -209,10 +212,10 @@ export default function Progress() {
                         <>
                             <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.progress.since", { date: dateText(then.date, "MMMM yyyy") })}</Text>
                             <LineChart
-                                points={dots.map((item) => ({ id: item.date, date: item.date, value: item.points, record: false }))}
+                                points={view.dots.map((item) => ({ id: item.date, date: item.date, value: item.points, record: false }))}
                                 selected={{ id: then.date, date: then.date, value: then.points, record: false }}
                                 onSelect={(point) => setDotsMonth(point.id)}
-                                label={t("app.progress.dots_chart", { count: dots.length })}
+                                label={t("app.progress.dots_chart", { count: view.dots.length })}
                             />
                             <View style={styles.gains}>
                                 {gains.map((item) => (
