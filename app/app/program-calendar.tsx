@@ -1,69 +1,43 @@
 import { Ionicons } from "@expo/vector-icons";
 import { addDays, format, parseISO } from "date-fns";
 import * as Clipboard from "expo-clipboard";
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useState } from "react";
+import { useRouter } from "expo-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
-import { ChangeLines, SessionPrescription, useSessionSummary } from "../../components/plan-parts";
-import { Button, Screen, Section, SessionGlyph, TextLink, type, useDateText, WeekStrip } from "../../components/ui";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { isDone, SessionMark, WeekPlan } from "../../components/glance";
+import { PlanBars, useSessionSummary, type PlanWeekBar } from "../../components/plan-parts";
+import { Suggestion } from "../../components/suggestion";
+import { Board, Button, Figures, IconButton, Loading, Screen, Section, TextLink, type, useDateText } from "../../components/ui";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
-import { decideChange, loadPlan, openSuggestions, planWeek, setSessionStatus, type Plan, type PlanChange, type PlanSession } from "../../lib/plan";
-import type { CalendarSessionStatus } from "../../lib/program-calendar";
-import { useThemeColor } from "../../lib/theme";
+import { openSuggestions, planWeek, type PlanChange, type PlanSession } from "../../lib/plan";
+import { kindOf, KINDS, useKindColor, useThemeColor } from "../../lib/theme";
+import { usePlan } from "../../lib/use-plan";
+import { hoursText } from "../../lib/year-stats";
 
 const TEST_TITLE = /\b(benchmark|test|race|1rm|2rm|3rm)\b(?![- ](pace|order|week))/i;
 
 export default function PlanPage() {
     const router = useRouter();
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const colors = useThemeColor();
     const dateText = useDateText();
     const summarize = useSessionSummary();
+    const kindColor = useKindColor();
 
-    const [plan, setPlan] = useState<Plan | null>(null);
-    const [loading, setLoading] = useState(true);
-    const [failed, setFailed] = useState(false);
-    const [message, setMessage] = useState("");
-    const [busy, setBusy] = useState(false);
+    const { plan, failed, message, busy, load, decide } = usePlan();
     const [copied, setCopied] = useState(false);
     const [chosenWeek, setChosenWeek] = useState<number | null>(null);
-    const [openSession, setOpenSession] = useState<string | null>(null);
+    const [allChanges, setAllChanges] = useState(false);
 
-    const load = useCallback(async () => {
-        setFailed(false);
-        try {
-            setPlan(await loadPlan());
-        } catch (error) {
-            console.error("Error loading plan:", error);
-            setFailed(true);
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-    useFocusEffect(useCallback(() => { load(); }, [load]));
-
-    async function save(action: () => Promise<void>) {
-        setBusy(true);
-        setMessage("");
-        try {
-            await action();
-            await load();
-        } catch (error) {
-            console.error("Error saving plan change:", error);
-            setMessage(t("app.plan.failed"));
-        } finally {
-            setBusy(false);
-        }
-    }
-    const decide = (id: string, action: "accept" | "reject" | "undo") => save(() => decideChange(id, action));
+    const openWorkout = (id: string) => router.push(`/app/session/${id}` as any);
 
     async function copyRequest() {
         await Clipboard.setStringAsync(t("app.plan.request"));
         setCopied(true);
     }
 
-    if (loading && !plan) return <Screen title={t("app.plan.title")}><ActivityIndicator size="large" color={colors.tint} style={{ marginTop: 80 }} /></Screen>;
+    if (plan === undefined && !failed) return <Screen title={t("app.plan.title")}><Loading /></Screen>;
     if (failed && !plan) {
         return (
             <Screen title={t("app.plan.title")}>
@@ -89,164 +63,143 @@ export default function PlanPage() {
     const days = Array.from({ length: 7 }, (_, index) => format(addDays(weekStart, index), "yyyy-MM-dd"));
     const testWeeks = new Set(sessions.filter((session) => TEST_TITLE.test(session.title)).map((session) => planWeek(program, session.date)));
     const suggestions = openSuggestions(plan);
+    const wholePlan = suggestions.filter((change) => !change.session_id);
+    const waitingIds = new Set(suggestions.map((change) => change.session_id));
+    const waitingWeeks = new Set(sessions.filter((session) => waitingIds.has(session.id)).map((session) => planWeek(program, session.date)));
     const openIds = new Set(suggestions.map((change) => change.id));
+    const training = sessions.filter((session) => session.mode !== "rest");
+    const weekSessions = training.filter((session) => days.includes(session.date));
+    // Without any planned times, a bar counts sessions instead.
+    const timed = training.some((session) => session.details?.duration_minutes);
+    const bars: PlanWeekBar[] = Array.from({ length: program.duration_weeks }, (_, index) => ({ week: index + 1, parts: { other: 0, run: 0, mixed: 0 }, test: testWeeks.has(index + 1), waiting: waitingWeeks.has(index + 1) }));
+    for (const session of training) bars[planWeek(program, session.date) - 1].parts[kindOf(session.mode)] += timed ? session.details?.duration_minutes ?? 0 : 1;
+    const sizeOf = (bar: PlanWeekBar) => KINDS.reduce((sum, kind) => sum + bar.parts[kind], 0);
+    const showSize = (bar: PlanWeekBar) => timed ? hoursText(sizeOf(bar)) : t("app.plan.count", { count: sizeOf(bar) });
+    const kinds = KINDS.filter((kind) => bars.some((bar) => bar.parts[kind] > 0));
+    const km = weekSessions.reduce((sum, session) => sum + (session.details?.distance_km ?? 0), 0);
+    const span = `${dateText(days[0], "d MMM")} – ${dateText(days[6], "d MMM")}`;
     const settled = changes.filter((change) => !openIds.has(change.id)).slice(0, 10);
+    const shownChanges = allChanges ? settled : settled.slice(0, 3);
     const sessionOf = (change: PlanChange) => sessions.find((session) => session.id === change.session_id);
     const canUndo = (change: PlanChange) => change.status === "applied" && sessionOf(change)?.status === "planned";
     const sourceName = (change: PlanChange) => t(`app.plan.from_${change.source === "review" ? "claude" : change.source}`);
 
-    function evidenceText(change: PlanChange): string {
-        const { summary, workout, workout_date: date } = change.evidence ?? {};
-        if (typeof summary === "string") return summary;
-        return [workout, typeof date === "string" ? dateText(date, "d MMMM") : null].filter((part) => typeof part === "string").join(", ");
-    }
-
     function changeHeading(change: PlanChange) {
         const session = sessionOf(change);
-        return session ? `${dateText(session.date, "EEEE d MMMM")}, ${session.title}` : t("app.plan.whole_plan");
-    }
-
-    function renderSuggestion(change: PlanChange) {
-        const evidence = evidenceText(change);
-        return (
-            <View key={change.id} style={[styles.suggestion, { backgroundColor: colors.suggestion }]}>
-                <Text style={[type.small, { color: colors.text }]}>{changeHeading(change)}</Text>
-                <Text style={[type.heading, { color: colors.text, marginTop: 4 }]}>{change.reason}</Text>
-                <ChangeLines change={change} />
-                {evidence ? <Text style={[type.small, { color: colors.text, marginTop: 12 }]}>{t("app.plan.evidence", { text: evidence })}</Text> : null}
-                <View style={styles.actions}>
-                    <Button label={t("app.plan.accept")} disabled={busy} onPress={() => decide(change.id, "accept")} />
-                    <Button label={t("app.plan.decline")} kind="quiet" disabled={busy} onPress={() => decide(change.id, "reject")} />
-                </View>
-            </View>
-        );
+        return session ? `${dateText(session.date, "EEE d MMM")}, ${session.title}` : t("app.plan.whole_plan");
     }
 
     function renderSession(session: PlanSession) {
-        const open = openSession === session.id;
-        const done = session.status !== "planned";
-        const waiting = suggestions.some((change) => change.session_id === session.id);
-        const applied = changes.filter((change) => change.session_id === session.id && change.status === "applied");
-        const mark = (status: CalendarSessionStatus) => save(() => setSessionStatus(session.id, status));
+        const settledDay = session.status !== "planned" || session.date < today;
         return (
-            <View key={session.id}>
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ expanded: open }}
-                    accessibilityHint={t(open ? "app.plan.hide" : "app.plan.show")}
-                    onPress={() => setOpenSession(open ? null : session.id)}
-                    style={({ pressed }) => [styles.sessionHead, { opacity: pressed ? 0.6 : 1 }]}
-                >
-                    <SessionGlyph mode={session.mode} color={done ? colors.secondaryText : colors.text} />
-                    <View style={{ flex: 1 }}>
-                        <Text style={[type.strong, { color: done ? colors.secondaryText : colors.text }]}>{session.title}</Text>
-                        <Text style={[type.small, { color: colors.secondaryText }]}>{done ? t(`app.plan.status.${session.status}`) : summarize(session)}</Text>
-                        {waiting ? <Text style={[type.small, styles.waiting, { color: colors.text, backgroundColor: colors.suggestion }]}>{t("app.plan.waiting")}</Text> : null}
-                    </View>
-                    <Ionicons name={open ? "chevron-up" : "chevron-down"} size={18} color={colors.secondaryText} />
-                </Pressable>
-                {open ? (
-                    <View style={styles.sessionBody}>
-                        {applied.map((change) => (
-                            <View key={change.id} style={styles.applied}>
-                                <Text style={[type.small, { flex: 1, color: colors.text }]}><Text style={{ fontWeight: "700" }}>{sourceName(change)}: </Text>{change.reason}</Text>
-                                {canUndo(change) ? <TextLink label={t("app.plan.undo")} onPress={() => decide(change.id, "undo")} /> : null}
-                            </View>
-                        ))}
-                        <SessionPrescription session={session} />
-                        <View style={styles.actions}>
-                            {session.workout_id ? <Button label={t("app.plan.see_workout")} kind="quiet" onPress={() => router.push(`/app/workout/${session.workout_id}` as any)} /> : null}
-                            {session.status === "planned" ? (
-                                <>
-                                    {session.date <= today ? <Button label={t("app.plan.mark_done")} disabled={busy} onPress={() => mark("completed")} /> : null}
-                                    <Button label={t("app.plan.skip")} kind="quiet" disabled={busy} onPress={() => mark("skipped")} />
-                                </>
-                            ) : !session.workout_id ? <Button label={t("app.plan.reset")} kind="quiet" disabled={busy} onPress={() => mark("planned")} /> : null}
-                        </View>
-                    </View>
-                ) : null}
-            </View>
+            <Pressable
+                key={session.id}
+                accessibilityRole="button"
+                onPress={() => openWorkout(session.id)}
+                style={({ pressed }) => [styles.session, { borderTopColor: colors.border, opacity: pressed ? 0.6 : 1 }]}
+            >
+                <SessionMark mode={session.mode} done={isDone(session.status)} />
+                <View style={{ flex: 1 }}>
+                    <Text style={[type.strong, { color: settledDay ? colors.secondaryText : colors.text }]}>{session.title}</Text>
+                    <Text style={[type.small, { color: colors.secondaryText }]}><Text style={{ color: colors.text, fontWeight: "600" }}>{session.date === today ? t("app.plan.today") : dateText(session.date, "EEE d")}</Text>  {session.status === "planned" ? summarize(session) : t(`app.plan.status.${session.status}`)}</Text>
+                    {waitingIds.has(session.id) ? <Text style={[type.small, styles.waiting, { color: colors.text, backgroundColor: colors.suggestion }]}>{t("app.plan.waiting")}</Text> : null}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={colors.secondaryText} />
+            </Pressable>
         );
     }
 
     return (
-        <Screen title={t("app.plan.title")}>
-            <Text style={[type.body, { color: colors.secondaryText }]}>{program.name}</Text>
+        <Screen wide title={t("app.plan.title")}>
             {message ? <Text accessibilityRole="alert" style={[type.strong, { color: colors.error, marginTop: 16 }]}>{message}</Text> : null}
 
-            <Section title={t("app.plan.suggestions")}>
-                {suggestions.length ? suggestions.map(renderSuggestion) : (
-                    <Text style={[type.body, { color: colors.text }]}>{t("app.plan.none")} <Text style={{ color: colors.secondaryText }}>{t("app.plan.none_hint")}</Text></Text>
-                )}
-                <View style={{ marginTop: 10 }}><TextLink label={t(copied ? "app.plan.copied" : "app.plan.copy")} onPress={copyRequest} /></View>
+            {wholePlan.map((change) => <Suggestion key={change.id} change={change} title={`${t("app.plan.suggestions")}: ${t("app.plan.whole_plan").toLowerCase()}`} busy={busy} onDecide={(action) => decide(change.id, action)} />)}
+
+            <Board>
+            <Section title={program.name} hint={t(timed ? "app.plan.bars_hint" : "app.plan.bars_hint_count")}>
+                <Text style={[type.figure, { color: colors.text }]}>{showSize(bars[week - 1])}</Text>
+                <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.goals.week_of", { week, weeks: program.duration_weeks })}, {span}</Text>
+                <PlanBars weeks={bars} current={currentWeek} selected={week} onSelect={setChosenWeek} describe={(bar) => `${t("app.goals.week_of", { week: bar.week, weeks: program.duration_weeks })}: ${showSize(bar)}${bar.test ? `, ${t("app.plan.test")}` : ""}${bar.waiting ? `, ${t("app.plan.waiting")}` : ""}`} />
+                <View style={styles.legend}>
+                    {kinds.map((kind) => (
+                        <View key={kind} style={styles.legendItem}>
+                            <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: kindColor(kind) }} />
+                            <Text style={[type.small, { color: colors.text }]}>{kind === "mixed" ? t("app.plan.mixed") : t(`app.year.${kind}`)}</Text>
+                        </View>
+                    ))}
+                    {testWeeks.size ? (
+                        <View style={styles.legendItem}>
+                            <Ionicons name="flag" size={12} color={colors.secondaryText} />
+                            <Text style={[type.small, { color: colors.text }]}>{t("app.plan.test")}</Text>
+                        </View>
+                    ) : null}
+                    {waitingWeeks.size ? (
+                        <View style={styles.legendItem}>
+                            <View style={{ width: 12, height: 12, borderRadius: 3, backgroundColor: colors.suggestion, borderWidth: 1, borderColor: colors.control }} />
+                            <Text style={[type.small, { color: colors.text }]}>{t("app.plan.waiting")}</Text>
+                        </View>
+                    ) : null}
+                </View>
             </Section>
 
             <Section
                 title={week === currentWeek ? t("app.plan.this_week") : t("app.plan.week", { week })}
                 action={(
                     <View style={styles.weekNav}>
-                        <Pressable accessibilityRole="button" accessibilityLabel={t("app.plan.prev")} disabled={week <= 1} onPress={() => setChosenWeek(week - 1)} style={styles.arrow}>
-                            <Ionicons name="chevron-back" size={22} color={week <= 1 ? colors.border : colors.text} />
-                        </Pressable>
-                        <Pressable accessibilityRole="button" accessibilityLabel={t("app.plan.next")} disabled={week >= program.duration_weeks} onPress={() => setChosenWeek(week + 1)} style={styles.arrow}>
-                            <Ionicons name="chevron-forward" size={22} color={week >= program.duration_weeks ? colors.border : colors.text} />
-                        </Pressable>
+                        <IconButton icon="chevron-back" label={t("app.plan.prev")} disabled={week <= 1} onPress={() => setChosenWeek(week - 1)} />
+                        <IconButton icon="chevron-forward" label={t("app.plan.next")} disabled={week >= program.duration_weeks} onPress={() => setChosenWeek(week + 1)} />
                     </View>
                 )}
             >
-                <Text style={[type.small, { color: colors.secondaryText }]}>{dateText(days[0], "d MMMM")} – {dateText(days[6], "d MMMM")}</Text>
-                <WeekStrip weeks={program.duration_weeks} current={currentWeek} tall={testWeeks} selected={week} onSelect={setChosenWeek} />
-                <View style={{ marginTop: 16 }}>
-                    {days.map((day) => {
-                        const daySessions = sessions.filter((session) => session.date === day);
-                        const isToday = day === today;
-                        return (
-                            <View key={day} style={[styles.day, { borderTopColor: colors.border }]}>
-                                <View style={styles.dayDate}>
-                                    <Text numberOfLines={1} style={[type.strong, { color: isToday ? colors.tint : colors.text }]}>{dateText(day, "EEE d")}</Text>
-                                    {isToday ? <Text style={[type.small, { color: colors.tint }]}>{t("app.plan.today")}</Text> : null}
-                                </View>
-                                <View style={{ flex: 1 }}>
-                                    {daySessions.length ? daySessions.map(renderSession) : <Text style={[type.body, styles.rest, { color: colors.secondaryText }]}>{t("app.plan.rest")}</Text>}
-                                </View>
-                            </View>
-                        );
-                    })}
+                <WeekPlan
+                    days={days.map((day) => ({ day, items: weekSessions.filter((session) => session.date === day) }))}
+                    today={today}
+                    onPick={openWorkout}
+                    describe={(day, items) => `${dateText(day, "EEEE d MMMM")}: ${items.length ? items.map((item) => `${weekSessions.find((session) => session.id === item.id)?.title}, ${t(`app.plan.status.${item.status}`)}`).join("; ") : t("app.plan.rest")}`}
+                />
+                <View style={{ marginTop: 18, marginBottom: 14 }}>
+                    <Figures small items={[
+                        { label: t("app.plan.done"), value: `${weekSessions.filter((session) => isDone(session.status)).length} / ${weekSessions.length}` },
+                        ...(timed ? [{ label: t("app.plan.planned_time"), value: showSize(bars[week - 1]) }] : []),
+                        ...(km > 0 ? [{ label: t("app.plan.planned_run"), value: `${km.toLocaleString(i18n.language, { maximumFractionDigits: 1 })} km` }] : []),
+                    ]} />
                 </View>
+                {weekSessions.map(renderSession)}
             </Section>
 
             {settled.length ? (
-                <Section title={t("app.plan.changes")}>
-                    {settled.map((change) => (
+                <Section column="right" title={t("app.plan.changes")}>
+                    {shownChanges.map((change) => (
                         <View key={change.id} style={[styles.settled, { borderTopColor: colors.border }]}>
+                            <Ionicons name={change.status === "applied" ? "checkmark-circle" : change.status === "reverted" ? "arrow-undo-circle" : change.status === "rejected" ? "close-circle" : "time"} size={26} color={change.status === "applied" ? colors.success : colors.control} />
                             <View style={{ flex: 1 }}>
-                                <Text style={[type.small, { color: colors.secondaryText }]}>{changeHeading(change)}</Text>
-                                <Text style={[type.body, { color: colors.text }]}>{change.reason}</Text>
+                                <Text numberOfLines={allChanges ? undefined : 2} style={[type.strong, { color: colors.text }]}>{change.reason}</Text>
                                 <Text style={[type.small, { color: colors.secondaryText }]}>{sourceName(change)}, {t(`app.plan.state.${change.status}`).toLowerCase()} {dateText(change.created_at, "d MMM")}</Text>
+                                {allChanges ? <Text style={[type.small, { color: colors.secondaryText }]}>{changeHeading(change)}</Text> : null}
                             </View>
                             {canUndo(change) ? <TextLink label={t("app.plan.undo")} onPress={() => decide(change.id, "undo")} /> : null}
                         </View>
                     ))}
+                    <TextLink label={t(allChanges ? "app.plan.less" : "app.plan.more")} onPress={() => setAllChanges(!allChanges)} />
                 </Section>
             ) : null}
 
-            <View style={{ marginTop: 44 }}><TextLink label={t("app.plan.file")} onPress={() => router.push("/app/plan-file" as any)} /></View>
+            </Board>
+            <View style={{ marginTop: 24 }}>
+                <TextLink label={t(copied ? "app.plan.copied" : "app.plan.copy")} onPress={copyRequest} />
+                <TextLink label={t("app.plan.file")} onPress={() => router.push("/app/plan-file" as any)} />
+            </View>
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
     lead: { marginTop: 16 },
-    suggestion: { borderRadius: 10, padding: 20, marginTop: 10 },
     actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
-    weekNav: { flexDirection: "row" },
-    arrow: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-    day: { flexDirection: "row", borderTopWidth: 1, gap: 12 },
-    dayDate: { width: 68, paddingTop: 14 },
-    rest: { paddingVertical: 14 },
-    sessionHead: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 14, minHeight: 52 },
+    legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4, marginTop: 10 },
+    legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
+    weekNav: { flexDirection: "row", marginRight: -10 },
+    session: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingVertical: 12, minHeight: 52 },
     waiting: { alignSelf: "flex-start", marginTop: 4, paddingHorizontal: 8, borderRadius: 4, overflow: "hidden" },
-    sessionBody: { paddingBottom: 24 },
-    applied: { flexDirection: "row", alignItems: "center", gap: 12 },
-    settled: { flexDirection: "row", alignItems: "center", gap: 16, borderTopWidth: 1, paddingVertical: 12 },
+    settled: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingVertical: 12 },
 });

@@ -1,4 +1,5 @@
 import { differenceInCalendarDays, parseISO } from "date-fns";
+import { describeSteps } from "../cloudflare/run-steps.mjs";
 import { getLocalYYYYMMDD } from "./date-utils";
 import type { CalendarProgram, CalendarSession, CalendarSessionDetails, CalendarSessionStatus } from "./program-calendar";
 import { supabase } from "./supabase";
@@ -112,7 +113,7 @@ export function prescription(exercise: { sets?: number; reps?: string }): string
 }
 
 export interface ChangeLine {
-    field: "date" | "title" | "status" | "pace" | "distance" | "duration" | "notes" | "warmup" | "cooldown" | "exercise";
+    field: "date" | "title" | "status" | "pace" | "distance" | "duration" | "notes" | "warmup" | "cooldown" | "exercise" | "steps";
     name?: string;
     from?: string;
     to?: string;
@@ -121,7 +122,7 @@ export interface ChangeLine {
 const text = (value: unknown) => value === null || value === undefined ? undefined : String(value);
 
 /** What an edit changes, field by field, leaving out anything that stays the same. */
-export function describeEdit(before: PlanEdit | null, after: PlanEdit | null): ChangeLine[] {
+export function describeEdit(before: PlanEdit | null, after: PlanEdit | null, language?: string): ChangeLine[] {
     if (!after) return [];
     const lines: ChangeLine[] = [];
     const add = (field: ChangeLine["field"], from: unknown, to: unknown, name?: string) => {
@@ -145,6 +146,7 @@ export function describeEdit(before: PlanEdit | null, after: PlanEdit | null): C
         if ("pace" in next) add("pace", old.pace, next.pace);
         if ("distance_km" in next) add("distance", old.distance_km, next.distance_km);
         if ("duration_minutes" in next) add("duration", old.duration_minutes, next.duration_minutes);
+        if ("run_steps" in next) add("steps", old.run_steps && describeSteps(old.run_steps, language), next.run_steps && describeSteps(next.run_steps, language));
         if ("exercises" in next) {
             const summary = (item?: ExercisePlan) => item ? [prescription(item), item.load].filter(Boolean).join(", ") : undefined;
             const oldList = (old.exercises ?? []) as ExercisePlan[];
