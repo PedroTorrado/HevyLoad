@@ -131,7 +131,6 @@
         "nothing_new": "Nothing new",
         "already_imported": "All workouts in this file have already been imported.",
         "import_failed": "Import failed",
-        "import_success_count": "Imported {{count}} new workouts.",
         "view_dashboard": "Go to Today",
         "view_progress": "See your progress",
         "weight_saving": "Saving your weigh-ins",
@@ -147,7 +146,14 @@
         "danger_desc": "Deletes every workout, set and exercise in your account. This can't be undone.",
         "danger_confirm": "Delete every workout, set and exercise? This can't be undone.",
         "delete_everything": "Delete everything",
-        "clear_failed": "Failed to clear data."
+        "clear_failed": "Failed to clear data.",
+        "saving": "Saving workouts: {{done}} of {{count}}",
+        "deleting": "Deleting your history",
+        "unreadable": "No workouts could be read from this file. Export it from Hevy or Strava again.",
+        "import_success_count_one": "Imported {{count}} new workout.",
+        "import_success_count_other": "Imported {{count}} new workouts.",
+        "import_partly_one": "{{count}} workout couldn't be saved. The other {{saved}} were. Add the same file again to save the rest.",
+        "import_partly_other": "{{count}} workouts couldn't be saved. The other {{saved}} were. Add the same file again to save the rest."
       }
     },
     "history": {
@@ -443,7 +449,7 @@
     "plan_file": {
       "title": "Plan file",
       "import": "Import a plan",
-      "import_hint": "Choose the JSON file Claude gave you, or paste its contents.",
+      "import_hint": "No plan file yet? Copy the instructions and paste them to Claude. Then import the file it gives you.",
       "choose": "Choose file",
       "paste": "Paste the plan here",
       "add": "Import plan",
@@ -464,7 +470,9 @@
       "deleted": "Deleted {{name}}.",
       "empty_file": "That file is empty.",
       "invalid": "That isn't a valid plan file: {{reason}}",
-      "failed": "That didn't work. Try again."
+      "failed": "That didn't work. Try again.",
+      "copy": "Copy instructions for Claude",
+      "copied": "Copied. Paste it in a chat with Claude."
     },
     "progress": {
       "last_year": "Last 12 months",
@@ -542,7 +550,8 @@
       "since": "Connected on {{date}}",
       "failed": "HevyLoad couldn't check what is connected. Try again later.",
       "disconnect": "Disconnect",
-      "disconnect_hint": "Claude loses access at once. What it already read stays in your Claude chats."
+      "disconnect_hint": "Claude loses access at once. What it already read stays in your Claude chats.",
+      "local": "Claude needs an address on the internet, and this HevyLoad only runs on this computer. The README explains how to give it one."
     },
     "recovery": {
       "title": "Health",
@@ -861,5 +870,9 @@
         }
       }
     }
+  },
+  "setup": {
+    "title": "Connect a database",
+    "text": "HevyLoad needs a Supabase address and key. Copy .env.example to .env, fill in both, and start HevyLoad again. The README explains each step."
   }
 }

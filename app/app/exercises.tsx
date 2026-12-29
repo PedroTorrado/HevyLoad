@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Field, Loading, Notice, Row, Screen, Section, type } from "../../components/ui";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
 
 interface Exercise {
@@ -26,7 +26,7 @@ export default function Exercises() {
     const load = useCallback(async () => {
         setMessage("");
         try {
-            const { data: { user } } = await supabase.auth.getUser();
+            const user = await currentUser();
             if (!user) return;
             const [list, profile] = await Promise.all([
                 supabase.from("exercises").select("id, name, muscle_group, sets(count)").eq("user_id", user.id),
@@ -45,7 +45,7 @@ export default function Exercises() {
 
     async function toggleStar(id: string) {
         const next = starred.includes(id) ? starred.filter((item) => item !== id) : [...starred, id];
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = await currentUser();
         if (!user) return;
         const { error } = await supabase.from("profiles").update({ featured_exercise_ids: next }).eq("id", user.id);
         if (error) setMessage(t("app.exercises.star_error"));

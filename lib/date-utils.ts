@@ -8,12 +8,3 @@ export function getLocalYYYYMMDD(date: Date = new Date()): string {
     const day = String(date.getDate()).padStart(2, '0');
     return `${year}-${month}-${day}`;
 }
-
-/**
- * Returns the YYYY-MM-DD string for yesterday's local date.
- */
-export function getYesterdayLocalYYYYMMDD(): string {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
-    return getLocalYYYYMMDD(d);
-}

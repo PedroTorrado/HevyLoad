@@ -9,7 +9,7 @@
  *     a hard session 4 days ago barely matters, the same session 12 hours ago matters a lot.
  *  4. computeAdaptations() combines adherence trends + recovery into concrete changes for the next session.
  */
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 import { CustomExercise, CustomProgram, CustomSession, getProgramWeeks, WeekPhase } from "./custom-programs";
 import { estimateOneRepMax, matchesTrainingTarget } from "./training-recommendations";
 
@@ -404,7 +404,7 @@ export interface ProgramStatus {
 
 /** Matches new workouts to the plan, stores logs, and returns the adapted next session. */
 export async function syncProgramProgress(program: CustomProgram, now = new Date()): Promise<ProgramStatus> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user || !program.id) throw new Error("No active program.");
 
     const activatedAt = program.activatedAt ?? new Date(0).toISOString();

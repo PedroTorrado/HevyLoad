@@ -5,13 +5,13 @@ import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Screen, Section, TextLink, type, useDateText } from "../../components/ui";
 import { readMeasurements, saveMeasurements } from "../../lib/measurements";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
 import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import * as Linking from "expo-linking";
+import { matchSaved } from "../../lib/import-match";
 import type { RoutePoint } from "../../lib/route";
-import * as XLSX from "xlsx";
 
 type StatusType = "success" | "error" | "info";
 type Status = { type: StatusType; title: string; message: string; action?: { label: string; onPress: () => void } };
@@ -214,6 +214,7 @@ export default function Import() {
 
             if (isSpreadsheet) {
                 const response = await fetch(fileUri);
+                const XLSX = await import("xlsx"); // large, and rarely needed
                 const workbook = XLSX.read(await response.arrayBuffer(), { type: "array" });
                 const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
                 if (!firstSheet) throw new Error("The spreadsheet does not contain a worksheet.");
@@ -223,7 +224,7 @@ export default function Import() {
                 content = await response.text();
             } else {
                 try {
-                    content = await FileSystem.readAsStringAsync(fileUri);
+                    content = await new File(fileUri).text();
                 } catch (fsError) {
                     console.warn("FileSystem read failed, trying fetch fallback:", fsError);
                     const response = await fetch(fileUri);
@@ -294,10 +295,10 @@ export default function Import() {
 
         setStatus(null);
         setLoading(true);
-        setProgress("Parsing data...");
+        setProgress(k("importing"));
 
         try {
-            const { data: { user } } = await supabase.auth.getUser();
+            const user = await currentUser();
             if (!user) throw new Error("User not found");
 
             const firstLine = importText.trim().split(/\r?\n/, 1)[0];
@@ -325,7 +326,7 @@ export default function Import() {
             const normalizedImport = normalizeStravaExport(importText);
             const stravaImport = isStravaExport(importText);
             const lines = normalizedImport.trim().split(/\r?\n/).filter(line => line.trim());
-            if (lines.length < 2) throw new Error("Invalid data format");
+            if (lines.length < 2) throw new Error(k("unreadable"));
 
             // Detect separator (Tab or Comma)
             const header = lines[0];
@@ -446,11 +447,9 @@ export default function Import() {
             const workoutEntries = Object.values(workoutsMap);
 
             if (workoutEntries.length === 0) {
-                throw new Error("No valid workouts found. Check if your CSV headers match (Title, Start Time, Exercise Title).");
+                throw new Error(k("unreadable"));
             }
 
-            setProgress(`Syncing ${exercisesSet.size} exercises...`);
-            
             // 1. Batch Upsert Exercises
             const exerciseEntries = Array.from(exercisesSet).map(name => ({
                 user_id: user.id,
@@ -470,116 +469,57 @@ export default function Import() {
                 exerciseIdMap[ex.name] = ex.id;
             });
 
-            setProgress(`Checking for existing data...`);
-
-            // 2. Check for existing workouts to avoid duplicates (Batched check)
-            const allStartTimes = workoutEntries.map(w => w.start_time.toISOString());
-            const existingStartTimesSet = new Set<string>();
-            const existingWorkoutIds = new Map<string, string>();
-            
-            setProgress(`Checking for existing data in batches...`);
-            for (let i = 0; i < allStartTimes.length; i += 100) {
-                const batch = allStartTimes.slice(i, i + 100);
-                const { data: existingBatch } = await supabase
-                    .from("workouts")
-                    .select("id, start_time")
-                    .eq("user_id", user.id)
-                    .in("start_time", batch);
-                
-                existingBatch?.forEach(w => {
-                    const startTime = new Date(w.start_time).toISOString();
-                    existingStartTimesSet.add(startTime);
-                    existingWorkoutIds.set(startTime, w.id);
-                });
-            }
-
-            const importDates = workoutEntries.map((workout) => workout.start_time.getTime());
-            if (stravaImport && importDates.length > 0) {
-                const earliestDate = new Date(Math.min(...importDates));
-                earliestDate.setHours(0, 0, 0, 0);
-                const latestDate = new Date(Math.max(...importDates));
-                latestDate.setHours(23, 59, 59, 999);
-                const { data: sameDayWorkouts, error: sameDayError } = await supabase
+            // 2. Find the ones that are saved already
+            const times = workoutEntries.map((workout) => workout.start_time.getTime());
+            const day = 24 * 60 * 60 * 1000;
+            const saved: { id: string; title: string | null; start_time: string }[] = [];
+            const page = 1000;
+            for (let from = 0; ; from += page) {
+                const { data, error } = await supabase
                     .from("workouts")
                     .select("id, title, start_time")
                     .eq("user_id", user.id)
-                    .gte("start_time", earliestDate.toISOString())
-                    .lte("start_time", latestDate.toISOString());
-                if (sameDayError) throw sameDayError;
-                if (stravaImport) for (const workout of workoutEntries) {
-                    const isRunningEntry = /run|running|corrida/i.test(workout.title)
-                        || workout.sets.some((set: { exercise_title: string }) => /run|running|corrida/i.test(set.exercise_title));
-                    const candidates = (sameDayWorkouts ?? []).filter((candidate) =>
-                        candidate.start_time.slice(0, 10) === workout.start_time.toISOString().slice(0, 10)
-                        && (!isRunningEntry || /run|running|corrida/i.test(candidate.title)),
-                    );
-                    const exactCandidate = candidates.find((candidate) => candidate.title === workout.title);
-                    const closestCandidate = candidates
-                        .sort((a, b) => Math.abs(new Date(a.start_time).getTime() - workout.start_time.getTime())
-                            - Math.abs(new Date(b.start_time).getTime() - workout.start_time.getTime()))[0];
-                    const existingId = (exactCandidate ?? closestCandidate)?.id;
-                    if (existingId) existingWorkoutIds.set(workout.start_time.toISOString(), existingId);
+                    .gte("start_time", new Date(Math.min(...times) - day).toISOString())
+                    .lte("start_time", new Date(Math.max(...times) + day).toISOString())
+                    .order("id").range(from, from + page - 1);
+                if (error) throw error;
+                saved.push(...data);
+                if (data.length < page) break;
+            }
+            const matches = matchSaved(workoutEntries, saved, stravaImport);
+
+            // Strava adds the route, heart rate and distance to a run that is saved already. Anything else saved stays as it is.
+            if (stravaImport) for (const [workout, { id }] of matches) {
+                const { data: before, error: readError } = await supabase.from("workouts").select("activity_data, sets(id)").eq("id", id).single();
+                if (readError) throw readError;
+                const known = Object.fromEntries(Object.entries(workout.activityData).filter(([, value]) => value !== null));
+                const { error } = await supabase.from("workouts")
+                    .update({ activity_data: { ...before.activity_data, ...known }, ...(routeData && workoutEntries.length === 1 ? { route_data: routeData } : {}) })
+                    .eq("id", id);
+                if (error) throw error;
+                const [run] = workout.sets;
+                const distance = parseFloat(run.distance_km), seconds = parseInt(run.duration_seconds);
+                // The totals only fit a run saved as one set, not one with laps.
+                if (before.sets.length === 1 && (distance > 0 || seconds > 0)) {
+                    const { error: setError } = await supabase.from("sets")
+                        .update({ ...(distance > 0 ? { distance_km: distance } : {}), ...(seconds > 0 ? { duration_s: seconds } : {}) })
+                        .eq("id", before.sets[0].id);
+                    if (setError) throw setError;
                 }
             }
 
-            if (stravaImport && routeData && workoutEntries.length === 1) {
-                const existingId = existingWorkoutIds.get(workoutEntries[0].start_time.toISOString());
-                if (existingId) {
-                    const { error: routeUpdateError } = await supabase
-                        .from("workouts")
-                        .update({ route_data: routeData })
-                        .eq("id", existingId)
-                        .eq("user_id", user.id);
-                    if (routeUpdateError) throw routeUpdateError;
-                }
-            }
-
-            for (const workout of workoutEntries) {
-                    const existingId = existingWorkoutIds.get(workout.start_time.toISOString());
-                    if (!existingId) continue;
-
-                    const workoutUpdates: Record<string, unknown> = {
-                        title: workout.title,
-                        start_time: workout.start_time.toISOString(),
-                        end_time: workout.end_time?.toISOString() ?? null,
-                        description: workout.description,
-                    };
-                    if (routeData) workoutUpdates.route_data = routeData;
-                    workoutUpdates.activity_data = workout.activityData;
-                    const { error: workoutUpdateError } = await supabase
-                        .from("workouts")
-                        .update(workoutUpdates)
-                        .eq("id", existingId)
-                        .eq("user_id", user.id);
-                    if (workoutUpdateError) throw workoutUpdateError;
-
-                    const runningSet = workout.sets[0];
-                    const { error: setUpdateError } = await supabase
-                        .from("sets")
-                        .update({
-                            distance_km: parseFloat(runningSet.distance_km) || null,
-                            duration_s: parseInt(runningSet.duration_seconds) || null,
-                        })
-                        .eq("workout_id", existingId);
-                    if (setUpdateError) throw setUpdateError;
-            }
-            
-            // Filter out workouts that are already in the database
-            const newWorkouts = workoutEntries.filter(w => !existingStartTimesSet.has(w.start_time.toISOString()));
+            const newWorkouts = workoutEntries.filter((workout) => !matches.has(workout));
 
             if (newWorkouts.length === 0) {
-                setLoading(false);
-                setProgress("");
                 setStatus({ type: "info", title: k("nothing_new"), message: k("already_imported") });
                 return;
             }
 
-            setProgress(`Importing ${newWorkouts.length} new workouts...`);
-
-            // 3. Optimized Workout & Set Import
+            // 3. Save the new ones, ten at a time
+            let failed = 0;
             for (let i = 0; i < newWorkouts.length; i += 10) {
                 const chunk = newWorkouts.slice(i, i + 10);
-                setProgress(`Importing workouts ${i + 1} to ${Math.min(i + 10, newWorkouts.length)} of ${newWorkouts.length}...`);
+                setProgress(k("saving", { done: i, count: newWorkouts.length }));
 
                 await Promise.all(chunk.map(async (workout) => {
                     const { data: wData, error: wError } = await supabase
@@ -595,9 +535,13 @@ export default function Import() {
                         .select("id")
                         .single();
 
-                    if (wError) return;
+                    if (wError) {
+                        console.error("Error saving a workout:", wError);
+                        failed += 1;
+                        return;
+                    }
 
-                    const setsToInsert = workout.sets.map((s: any) => ({
+                    const setsToInsert = workout.sets.filter((s: any) => exerciseIdMap[s.exercise_title]).map((s: any) => ({
                         workout_id: wData.id,
                         exercise_id: exerciseIdMap[s.exercise_title],
                         user_id: user.id,
@@ -610,9 +554,19 @@ export default function Import() {
                         set_type: s.set_type || "normal"
                     }));
 
-                    await supabase.from("sets").insert(setsToInsert);
+                    const { error: setsError } = await supabase.from("sets").insert(setsToInsert);
+                    if (setsError) {
+                        // Without its sets it would look saved, and trying again would skip it.
+                        console.error("Error saving the sets of a workout:", setsError);
+                        failed += 1;
+                        await supabase.from("workouts").delete().eq("id", wData.id);
+                    }
                 }));
             }
+            // Ticks off the planned sessions these workouts belong to.
+            const { error: planError } = await supabase.rpc("plan_process_workouts", { p_user_id: user.id, p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+            if (planError) console.error("Error matching workouts to the plan:", planError);
+            if (failed) throw new Error(k("import_partly", { count: failed, saved: newWorkouts.length - failed }));
 
             setImportText("");
             setFileName(null);
@@ -635,9 +589,9 @@ export default function Import() {
     async function performDeletion() {
         setConfirming(false);
         setLoading(true);
-        setProgress("Deleting data...");
+        setProgress(k("deleting"));
         try {
-            const { data: { user } } = await supabase.auth.getUser();
+            const user = await currentUser();
             if (!user) throw new Error("User not found");
 
             // 1. Delete all workouts (cascades to sets)

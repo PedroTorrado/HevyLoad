@@ -110,7 +110,7 @@ export default function YearPage() {
                     <Tile value={hours(stats.longest.minutes)} label={`${t("app.year.longest")}, ${short(stats.longest.date)}`} onPress={open(stats.longest.id)} />
                     {stats.longestRun ? <Tile value={`${number(stats.longestRun.km)} km`} label={`${t("app.year.longest_run")}, ${short(stats.longestRun.date)}`} onPress={open(stats.longestRun.id)} /> : null}
                 </Tiles>
-                <Section column="all" title={t("app.progress.days")} action={<Text style={[type.figure, { color: colors.text }]}>{stats.days}</Text>}><ActivityCalendar year={year} /></Section>
+                <Section column="all" title={t("app.progress.days")} action={<Text style={[type.figure, { color: colors.text }]}>{stats.days}</Text>}><ActivityCalendar year={year} training={workouts} /></Section>
             </Board>
         </Screen>
     );

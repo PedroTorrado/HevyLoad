@@ -1,18 +1,20 @@
+import * as Clipboard from "expo-clipboard";
 import * as DocumentPicker from "expo-document-picker";
-import * as FileSystem from "expo-file-system";
+import { File } from "expo-file-system";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, Screen, Section, type, useDateText } from "../../components/ui";
+import { PLAN_REQUEST } from "../../lib/plan-request";
 import { extractJsonFromResponse, validateImportedProgram, type CalendarProgram, type ImportedCalendarProgram } from "../../lib/program-calendar";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase().replace(/\s+/g, " ") === b.trim().toLowerCase().replace(/\s+/g, " ");
 
 async function savePlan(plan: ImportedCalendarProgram, replaceId?: string) {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) throw new Error("Signed out");
     let previous: { session_date: string; title: string; status: string; completion_notes: string | null; completed_at: string | null }[] = [];
     if (replaceId) {
@@ -23,6 +25,7 @@ async function savePlan(plan: ImportedCalendarProgram, replaceId?: string) {
     }
     const { data: program, error } = await supabase.from("calendar_programs").insert({
         user_id: user.id, name: plan.name, mode: plan.mode, start_date: plan.start_date, duration_weeks: plan.duration_weeks, source_prompt: "", definition: plan,
+        event_name: plan.event?.name.trim() ?? null, event_date: plan.event?.date ?? null,
     }).select("id").single();
     if (error) throw error;
     const rows = plan.sessions.map((session) => {
@@ -39,6 +42,12 @@ async function savePlan(plan: ImportedCalendarProgram, replaceId?: string) {
             // Don't leave an empty plan behind.
             await supabase.from("calendar_programs").delete().eq("id", program.id);
             throw sessionError;
+        }
+        // The goals come from the plan's test days.
+        const { error: goalsError } = await supabase.rpc("plan_derive_targets", { p_program_id: program.id, p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
+        if (goalsError) {
+            await supabase.from("calendar_programs").delete().eq("id", program.id);
+            throw goalsError;
         }
     }
     if (replaceId) {
@@ -59,7 +68,7 @@ export default function PlanFile() {
     const [deleting, setDeleting] = useState<string | null>(null);
 
     const load = useCallback(async () => {
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = await currentUser();
         if (!user) return;
         const { data, error } = await supabase.from("calendar_programs").select("*").eq("user_id", user.id).eq("is_archived", false).order("start_date", { ascending: false });
         if (error) {
@@ -88,10 +97,17 @@ export default function PlanFile() {
         const file = result.canceled ? null : result.assets?.[0];
         if (!file) return;
         await run(async () => {
-            const text = Platform.OS === "web" ? await (await fetch(file.uri)).text() : await FileSystem.readAsStringAsync(file.uri);
+            const text = Platform.OS === "web" ? await (await fetch(file.uri)).text() : await new File(file.uri).text();
             setContents(text);
             if (!text.trim()) setMessage({ text: t("app.plan_file.empty_file"), error: true });
             return null;
+        });
+    }
+
+    async function copyRequest() {
+        await run(async () => {
+            await Clipboard.setStringAsync(PLAN_REQUEST);
+            return t("app.plan_file.copied");
         });
     }
 
@@ -128,7 +144,8 @@ export default function PlanFile() {
                 .select("session_date, mode, title, details, status, completion_notes, completed_at").eq("program_id", program.id).order("session_date");
             if (error) throw error;
             const json = JSON.stringify({
-                name: program.name, mode: program.mode, start_date: program.start_date, duration_weeks: program.duration_weeks, overview: program.definition?.overview,
+                name: program.name, mode: program.mode, start_date: program.start_date, duration_weeks: program.duration_weeks,
+                ...(program.event_name && program.event_date && { event: { name: program.event_name, date: program.event_date } }), overview: program.definition?.overview,
                 sessions: (data ?? []).map(({ session_date, ...session }) => ({ date: session_date, ...session })),
             }, null, 2);
             if (Platform.OS === "web") {
@@ -157,6 +174,9 @@ export default function PlanFile() {
             {message ? <Text accessibilityRole="alert" style={[type.strong, { color: message.error ? colors.error : colors.text, marginTop: 16 }]}>{message.text}</Text> : null}
             <Section title={t("app.plan_file.import")}>
                 <Text style={[type.body, { color: colors.secondaryText }]}>{t("app.plan_file.import_hint")}</Text>
+                <View style={styles.actions}>
+                    <Button label={t("app.plan_file.copy")} kind="quiet" onPress={copyRequest} />
+                </View>
                 <TextInput
                     multiline
                     accessibilityLabel={t("app.plan_file.paste")}

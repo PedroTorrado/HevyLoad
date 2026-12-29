@@ -10,7 +10,7 @@ import { getLocalYYYYMMDD } from "../../lib/date-utils";
 import { loadWeighIns, type WeighIn } from "../../lib/measurements";
 import { loadPlanProgress, type PlanGoal } from "../../lib/plan-goals";
 import { dotsPoints, estimateOneRepMax, getSbdLift, type SbdLift } from "../../lib/strength";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { NUMBERS, useThemeColor } from "../../lib/theme";
 import { dotsHistory, findRecords, loadTraining, summarizeMonths, type TrainingWorkout } from "../../lib/training";
 
@@ -26,7 +26,7 @@ interface ProgressData {
 }
 
 async function loadProgressPage(): Promise<ProgressData> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return { workouts: [], goals: [], bodyweight: null, weighIns: [], female: false };
     const [workouts, plan, profile, weighIns] = await Promise.all([
         loadTraining(),

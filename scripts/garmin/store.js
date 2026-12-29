@@ -8,13 +8,16 @@ const home = process.env.HEVYLOAD_GARMIN_HOME || path.join(os.homedir(), ".hevyl
 const oldToken = path.join(home, "garmin_tokens.json"); // Before 25 December 2026 the only token was kept here, unencrypted.
 const ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
-const settings = Object.fromEntries(fs.readFileSync(path.join(__dirname, "../../.env"), "utf8").split(/\r?\n/)
+const env = path.join(__dirname, "../../.env");
+if (!fs.existsSync(env)) throw new Error("There is no .env file yet. Copy .env.example to .env and fill it in: see README.md");
+const settings = Object.fromEntries(fs.readFileSync(env, "utf8").split(/\r?\n/)
     .map((line) => line.match(/^\s*(\w+)\s*=\s*"?([^"]*?)"?\s*$/)).filter(Boolean).map((match) => [match[1], match[2]]));
 
+const list = process.env.HEVYLOAD_GARMIN_ACCOUNTS || path.join(home, "owner.txt");
 /** The accounts that may connect Garmin. With no list, nobody may. */
 function accounts() {
     let text = "";
-    try { text = fs.readFileSync(process.env.HEVYLOAD_GARMIN_ACCOUNTS || path.join(home, "owner.txt"), "utf8"); } catch { /* nobody */ }
+    try { text = fs.readFileSync(list, "utf8"); } catch { /* nobody */ }
     return text.split(/\r?\n/).map((line) => line.replace(/#.*/, "").trim().toLowerCase()).filter((line) => ID.test(line));
 }
 
@@ -63,4 +66,4 @@ function remove(user) {
 const python = process.env.HEVYLOAD_GARMIN_PYTHON || path.join(home, "venv", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
 const script = process.env.HEVYLOAD_GARMIN_SCRIPT || path.join(__dirname, "garmin.py");
 
-module.exports = { accounts, load, save, remove, settings, python, script };
+module.exports = { ID, home, list, accounts, load, save, remove, settings, python, script };

@@ -1,75 +1,101 @@
 # HevyLoad
 
-Workout analytics for Hevy data focusing on powerlifting metrics, personalized training suggestions, and progression planning.
+Your training in one place: a dated plan with goals, your Hevy workouts, your runs and your Garmin recovery. It shows
+what is next and how close you are. Runs in the browser, in English and Portuguese.
 
-## Features
+- **Plan and goals:** import a plan written by Claude. Finished workouts tick off their session, and test days become goals.
+- **Workouts:** from Hevy (CSV) or Strava (CSV, GPX, TCX, XLSX), without paying for either.
+- **Progress:** best lifts, records, DOTS, weekly work and your year.
+- **Optional:** runs and recovery from Garmin, and a connector so your own Claude can read your training and suggest changes.
 
-- Powerlifting Total calculation (Squat, Bench, Deadlift)
-- SBD performance showcase
-- Weekly tonnage tracking
-- CSV data import support
-- Exercise history and charts
-- Personalized workout suggestions based on your imported exercises and recent working sets
-- Push/pull/legs, upper/lower, and full-body split planning
-- Suggested working loads using estimated one-rep maxes from Supabase history
-- External-LLM program calendar for running, weight training, or combined plans
+## Run your own copy
 
-## Setup
+You need [Node.js](https://nodejs.org) 22.18 or newer, [Git](https://git-scm.com) and a free
+[Supabase](https://supabase.com) account. Supabase keeps your data and sign-in; nothing is shared with other copies.
 
-1. Install dependencies:
-   npm install
-
-2. Create a .env file with your Supabase credentials:
-   EXPO_PUBLIC_SUPABASE_URL=your_url
-   EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your_key
-
-3. Apply every SQL file in `supabase/migrations/` to your Supabase project in
-   timestamp order. If you use the Supabase CLI, run `supabase db push`.
-
-4. Start the app:
-   npx expo start
-
-### Strava run import
-
-No Strava subscription or API application is required. Export activities from
-Strava and upload the file through **Import**. GPX, TCX, and Strava CSV exports
-are supported; imported runs are stored in workout history.
-
-For production checks, run:
+### 1. Get the code
 
 ```bash
-npm run typecheck
-npm run lint
-npm run build:web
+git clone https://github.com/PedroTorrado/HevyLoad.git
+cd HevyLoad
+npm ci
 ```
 
-## Usage
+### 2. Make the database
 
-Export your Hevy data as a CSV and upload it via the Import section in the app.
-
-## Web app
-
-HevyLoad runs as a web app through Expo, while using the same Supabase project and
-authentication flow as the mobile builds:
+Create a new project in Supabase and keep its database password. Its id is the part after `/project/` in the address bar.
 
 ```bash
+npx supabase@3 login
+npx supabase@3 link --project-ref YOUR-PROJECT-ID
+npx supabase@3 db push --remote
+```
+
+The last command creates every table. Use it only for a new, empty project.
+
+### 3. Make your account
+
+In Supabase, after step 2:
+
+1. **Authentication > Sign In / Providers:** turn off new user sign-ups, so nobody else can join.
+2. **Authentication > Users > Add user:** enter your email and a password, and confirm the email automatically.
+   The first account becomes the owner, who can invite other people.
+3. **Authentication > URL Configuration:** set the site URL to `http://localhost:8081` and add
+   `http://localhost:8081/auth/reset-password` as a redirect URL, so password resets work.
+
+### 4. Connect the app
+
+Copy `.env.example` to `.env` and fill in the project's address and **publishable** key (Supabase > Connect). Never put
+a secret key there: everything in `.env` ends up in the app.
+
+```bash
+npm run check
 npm run web
 ```
 
-After importing workout data, open **Workout suggestions** from the dashboard to
-choose a training split and get exercise and working-load recommendations based on
-your own history. The recommendations are calculated in the client from the
-Supabase `exercises`, `sets`, `workouts`, and `profiles` tables; no additional
-database tables are required.
+`check` says what is still missing. Then open http://localhost:8081 and sign in.
 
-Open **Program Calendar** to build a copy-ready prompt from your history, give it
-to an external LLM, and import the returned JSON plan into a dated calendar.
-Use **Export for analysis** on the active program to export its current plan and
-completion statuses. Ask an external LLM to return a
-`hevyload_program_analysis` JSON response, then use **Import suggestions**.
-Suggestions should recommend concrete program/calendar changes such as session
-dates, exercises, sets, reps, loads, running duration, pace, and recovery
-placement. They are shown on their calendar dates (or every date when undated), and
-the previous suggestions for that program are replaced when new ones are
-imported. Calendar storage is isolated in `calendar_programs`,
-`calendar_sessions`, and `calendar_program_suggestions`.
+### 5. Add your training
+
+- **Workouts:** History > Add a workout. Adding a newer export later only adds what is new.
+- **Plan:** Plan > Import a plan > Copy instructions for Claude. Paste them to Claude and import the file you get back.
+
+## Garmin (optional)
+
+Runs, sleep, heart rate and more, read with your own Garmin sign-in, which stays encrypted on your computer. Needs
+[Python](https://www.python.org/downloads) 3.12 or newer. Your account id is in Supabase under Authentication > Users > your user.
+
+```bash
+npm run garmin:setup -- YOUR-ACCOUNT-ID
+npm run build:web
+npm run serve
+```
+
+Open http://localhost:8090 (not 8081) and connect under Profile > Garmin. After changing the code or `.env`, build again.
+
+## Other devices, other people, and Claude (optional)
+
+A copy on localhost only opens on that computer. [server/README.md](server/README.md) explains how to give it an
+address, which the Claude connector and invites also need. For invites, also publish their function:
+
+```bash
+npx supabase@3 functions deploy join
+```
+
+## Working on the code
+
+| Command | What it does |
+| --- | --- |
+| `npm run web` | Starts the app and reloads it as you edit |
+| `npm run typecheck`, `npm run lint`, `npm test` | The checks that also run on GitHub |
+| `npm run build:web`, `npm run serve` | Builds the app into `dist`, and serves it on port 8090 |
+
+| Folder | What is in it |
+| --- | --- |
+| `app`, `components`, `lib` | The app: screens, shared parts, and the logic behind them |
+| `supabase` | The database, one file per change, and the invites function |
+| `scripts` | The local server and the Garmin connection |
+| `cloudflare`, `server` | Hosting: the website with the Claude connector, and a server for Garmin |
+
+`npm test` builds the whole database from `supabase/migrations` in memory, so it needs no Supabase project. For a database
+change, add a new file there with a later date in its name; never edit one that has been applied.

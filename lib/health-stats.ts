@@ -1,7 +1,7 @@
 import { addDays, differenceInCalendarDays, format, parseISO, subDays } from "date-fns";
 import { getLocalYYYYMMDD } from "./date-utils";
 import { median, type HealthDay } from "./recovery";
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 
 /** Everything the page can average or draw. Sleep is in hours. */
 export const STATS = ["sleep", "resting_hr", "battery", "stress", "vo2max", "steps", "active_minutes", "active_kcal", "breaths"] as const;
@@ -72,7 +72,7 @@ export interface Session {
 }
 
 export async function loadSessions(): Promise<Session[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return [];
     const { data, error } = await supabase.from("workouts").select("id, title, start_time").eq("user_id", user.id)
         .gte("start_time", subDays(new Date(), 200).toISOString()).order("start_time");

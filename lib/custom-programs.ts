@@ -1,6 +1,6 @@
 // NOTE: app/app/program-guide.tsx describes this generator to users. It documents what is implemented
 // here, not a spec — when you change the logic below, update that page to match.
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 import { TrainingExerciseTarget, TrainingSession, TrainingSessionKey, TRAINING_PROGRAMS } from "./training-program";
 
 export type CustomGoal = "strength" | "hypertrophy" | "fitness" | "conditioning";
@@ -244,7 +244,7 @@ function fromRow(data: ProgramRow): CustomProgram {
 }
 
 export async function loadActiveCustomProgram(): Promise<CustomProgram | null> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return null;
     const { data, error } = await supabase
         .from("training_programs")
@@ -256,7 +256,7 @@ export async function loadActiveCustomProgram(): Promise<CustomProgram | null> {
     return data ? fromRow(data as ProgramRow) : null;
 }
 export async function saveCustomProgram(program: CustomProgram, activate = true): Promise<CustomProgram> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) throw new Error("Your session has expired. Please sign in again.");
 
     const { data, error } = await supabase

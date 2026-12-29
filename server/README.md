@@ -1,7 +1,74 @@
-# Running HevyLoad on a server
+# Giving HevyLoad an address
+
+A copy on localhost only opens on that computer. There are two ways to open it from anywhere. Workouts, plans and
+sign-ins stay in Supabase in both.
+
+- **A: website on Cloudflare** (recommended). Free, always on, and the only way to get the Claude connector. Garmin runs
+  on a computer at home, and only has to be on when you fetch Garmin data.
+- **B: everything on one rented server.** No computer at home, but Garmin may refuse sign-ins from it.
+
+Both need a domain in Cloudflare. **Turn off new user sign-ups in Supabase (Authentication) before you start.**
+
+# A: website on Cloudflare
+
+## 1. Publish the website
+
+```bash
+npm run build:cloudflare
+npx wrangler login
+npx wrangler deploy --config cloudflare/wrangler.jsonc --domain YOUR-ADDRESS --var SUPABASE_URL:https://YOUR-PROJECT-ID.supabase.co --var SUPABASE_KEY:YOUR-PUBLISHABLE-KEY
+```
+
+In Supabase under Authentication > URL Configuration, set the site URL to `https://YOUR-ADDRESS` and add
+`https://YOUR-ADDRESS/auth/reset-password` as a redirect URL. On a phone, open the address and choose "Add to home screen".
+
+To make invite links work, also run `npx supabase@3 functions deploy join`.
+
+## 2. Connect Claude
+
+1. In Supabase under Authentication > OAuth Server, turn it on, set the authorization path to `/oauth/consent`, and allow
+   dynamic registration.
+2. In Claude's settings, add a custom connector with the address `https://YOUR-ADDRESS/mcp`. The app shows it under
+   Profile > Claude.
+
+Claude can read your training and suggest changes. You accept or decline each one in the app.
+
+## 3. Garmin on a home server
+
+This needs a Debian 13 computer that you can reach with SSH. The script leaves everything else on it alone.
+
+1. On your PC, make the package and copy it over:
+
+   ```bash
+   npm run server:pack-home
+   scp hevyload-garmin.tar.gz YOU@SERVER:
+   ```
+2. On the server, unpack and install it:
+
+   ```bash
+   mkdir -p hevyload-setup && tar -xzf hevyload-garmin.tar.gz -C hevyload-setup
+   sudo bash hevyload-setup/server/home/setup.sh
+   ```
+3. Add your account id (Supabase > Authentication > Users > your user > User UID) on its own line:
+
+   ```bash
+   sudo nano /etc/hevyload/accounts.txt
+   ```
+4. In Cloudflare, create a tunnel under Networking > Tunnels, with a published application of its own, such as
+   `garmin.YOUR-DOMAIN`, and the service `http://localhost:8090`. Then give the server the tunnel's code, which is secret:
+
+   ```bash
+   sudo bash hevyload-setup/server/home/tunnel.sh
+   ```
+5. Publish the website again, adding `--var GARMIN_ADDRESS:https://garmin.YOUR-DOMAIN` to the last command of part 1.
+6. In the app, connect Garmin under Profile > Garmin.
+
+To update later, repeat steps 1 and 2. Accounts and Garmin sign-ins are kept.
+
+# B: everything on one rented server
 
 One small Ubuntu server runs the app, the Garmin sign-in and a daily fetch of everyone's runs. Cloudflare gives it an
-HTTPS address. Workouts, plans and logins stay in Supabase.
+HTTPS address.
 
 ## 1. Test Garmin first
 
@@ -35,7 +102,7 @@ Garmin may refuse sign-ins from rented servers, so find out before setting up th
    Open `http://localhost:8091`, sign in, and connect Garmin under Profile > Garmin.
 
 If Garmin refuses even though the same login works on your PC, it is probably blocking the server. Delete the server and
-use Cloudflare's free hosting with run files instead.
+use way A instead.
 
 ## 2. Let the server save runs
 

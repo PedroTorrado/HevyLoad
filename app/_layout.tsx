@@ -3,9 +3,11 @@ import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
 import { DefaultTheme, ThemeProvider as NavigationTheme } from "@react-navigation/native";
 import { useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import "./../lib/i18n"; 
-import { supabase } from "../lib/supabase";
+import { AuthPage } from "../components/auth-page";
+import { isConfigured, supabase } from "../lib/supabase";
 import { StatusBar } from "expo-status-bar";
 import { NUMBER_STYLES } from "../lib/look";
 import { ThemeProvider, useTheme } from "../lib/theme";
@@ -74,13 +76,20 @@ function RootLayoutNav() {
     );
 }
 
+/** Shown until .env has the database's address and key. */
+function SetupNeeded() {
+    const { t } = useTranslation();
+    const { colors } = useTheme();
+    return <View style={{ flex: 1, backgroundColor: colors.background }}><AuthPage title={t("setup.title")} text={t("setup.text")} /></View>;
+}
+
 export default function RootLayout() {
     // Until it arrives, numbers are drawn in the usual lettering.
     useFonts({ [NUMBER_STYLES.tall.family]: NUMBER_STYLES.tall.file });
     return (
         <ThemeProvider>
             <PreferencesProvider>
-                <RootLayoutNav />
+                {isConfigured ? <RootLayoutNav /> : <SetupNeeded />}
             </PreferencesProvider>
         </ThemeProvider>
     );

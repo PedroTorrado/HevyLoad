@@ -12,7 +12,7 @@ import {
     View,
 } from "react-native";
 import { useInsets } from "../../lib/insets";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";
 import { TrainingExerciseTarget, TrainingProgram } from "../../lib/training-program";
 import { CustomProgram, getProgramWeeks, loadActiveCustomProgram } from "../../lib/custom-programs";
@@ -76,7 +76,7 @@ export default function Suggestions() {
         async function loadSuggestionData() {
             setLoading(true);
             setError(null);
-            const { data: { user } } = await supabase.auth.getUser();
+            const user = await currentUser();
             if (!user) {
                 setError("Your session has expired. Please sign in again.");
                 setLoading(false);
