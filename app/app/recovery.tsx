@@ -7,7 +7,7 @@ import { Text } from "../../components/text";
 import { DayBars } from "../../components/day-bars";
 import { Change, NightBars, Spark } from "../../components/glance";
 import { LineChart } from "../../components/line-chart";
-import { hasUsual, MeasureToday, RecoveryGauges, STATE_ICONS, useStatText } from "../../components/recovery-parts";
+import { hasUsual, MeasureBadge, MEASURES, MeasureToday, RecoveryGauges, STATE_ICONS, useStatText } from "../../components/recovery-parts";
 import { Board, Button, Choices, Figures, Loading, Notice, Panel, Screen, Section, TextLink, type, useDateText } from "../../components/ui";
 import { MiniBars, Tile, Tiles } from "../../components/year-graphs";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
@@ -76,16 +76,23 @@ function StatChart({ days, stat, length, kind, trained }: { days: HealthDay[]; s
     const chosen = known.find((item) => item.day === picked) ?? known[known.length - 1];
     if (!chosen) return <Text style={[type.body, { color: colors.secondaryText }]}>{t("app.recovery.no_values")}</Text>;
     const summary = summarize(days, stat, length);
+    const color = colors[MEASURES[stat].about];
     const label = t("app.recovery.chart", { measure: t(`app.recovery.stat.${stat}`), count: known.length });
     const points = known.map((item) => ({ id: item.day, date: item.day, value: item.value, record: false }));
     return (
         <View>
-            <Text style={[type.figure, { color: colors.text }]}>{kind === "range" ? t("app.recovery.from_to", { low: chosen.low, high: chosen.value }) : say(stat, chosen.value)}</Text>
-            <Text style={[type.small, { color: colors.secondaryText }]}>{[dateText(chosen.day, "EEEE d MMMM"), ...(trained.get(chosen.day) ?? []).map((title) => title || t("app.history.default_title"))].join(", ")}</Text>
+            <View style={styles.reading}>
+                <MeasureBadge stat={stat} size={46} />
+                <View style={{ flex: 1 }}>
+                    <Text style={[type.figure, { color: colors.text }]}>{kind === "range" ? t("app.recovery.from_to", { low: chosen.low, high: chosen.value }) : say(stat, chosen.value)}</Text>
+                    <Text style={[type.small, { color: colors.secondaryText }]}>{[dateText(chosen.day, "EEEE d MMMM"), ...(trained.get(chosen.day) ?? []).map((title) => title || t("app.history.default_title"))].join(", ")}</Text>
+                </View>
+            </View>
             {kind === "line" ? (
-                <LineChart points={points} selected={points.find((point) => point.id === chosen.day)!} onSelect={(point) => setPicked(point.id)} label={label} />
+                <LineChart color={color} filled points={points} selected={points.find((point) => point.id === chosen.day)!} onSelect={(point) => setPicked(point.id)} label={label} />
             ) : (
                 <DayBars
+                    color={color}
                     bars={all.map(({ day }) => { const item = known.find((entry) => entry.day === day); return { day, from: kind === "range" && item ? item.low : 0, to: item?.value ?? null }; })}
                     selected={chosen.day}
                     onSelect={setPicked}
@@ -123,11 +130,14 @@ function PatternBars({ title, a, b, patterns }: { title: string; a: string; b: s
             </View>
             {patterns.map((item) => (
                 <View key={item.stat} accessible accessibilityLabel={`${t(`app.recovery.stat.${item.stat}`)}: ${a} ${say(item.stat, item.a)}, ${b} ${say(item.stat, item.b)}`} style={styles.pair}>
-                    <Text style={[type.small, { color: colors.secondaryText }]}>{t(`app.recovery.stat.${item.stat}`)}</Text>
+                    <View style={styles.pairName}>
+                        <Ionicons name={MEASURES[item.stat].icon} size={15} color={colors[MEASURES[item.stat].about]} />
+                        <Text style={[type.small, { color: colors.secondaryText }]}>{t(`app.recovery.stat.${item.stat}`)}</Text>
+                    </View>
                     <View style={{ gap: 3 }}>
                         {sides.map((side) => (
                             <View key={side.key} style={styles.pairLine}>
-                                <View style={{ flex: 1 }}><View style={{ width: `${(item[side.key] / Math.max(item.a, item.b)) * 100}%`, height: 12, borderRadius: 3, backgroundColor: colors.shape, opacity: side.opacity }} /></View>
+                                <View style={{ flex: 1 }}><View style={{ width: `${(item[side.key] / Math.max(item.a, item.b)) * 100}%`, height: 14, borderRadius: 4, backgroundColor: colors[MEASURES[item.stat].about], opacity: side.opacity }} /></View>
                                 <Text style={[type.small, styles.pairValue, { color: colors.text }]}>{say(item.stat, item[side.key])}</Text>
                             </View>
                         ))}
@@ -241,6 +251,8 @@ export default function HealthPage() {
     const nights = every.flatMap((item) => item.data && item.data.sleep_seconds !== null ? [item.data] : []);
     const clock = (minutes: number | null) => minutes === null ? null : `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
     const active = summarize(days, "active_minutes", 7);
+    // Like the total, without today, which isn't over yet.
+    const week = eachDay(days, 7).flatMap(({ day, data }) => { const minutes = day === date || !data ? null : statOf(data, "active_minutes"); return minutes ? [{ day, minutes }] : []; });
     const bed = clock(usualClock(nights.map((day) => day.sleep_start))), wake = clock(usualClock(nights.map((day) => day.sleep_end)));
     const mood = recovery?.state === "usual" ? colors.success : colors.text;
     function choose(next: Stat) {
@@ -259,7 +271,7 @@ export default function HealthPage() {
             <Board>
             <Panel>
                 <View style={styles.state}>
-                    <Ionicons name={recovery ? STATE_ICONS[recovery.state] : "watch"} size={34} color={mood} />
+                    <View style={[styles.mood, { backgroundColor: mood }]}><Ionicons name={recovery ? STATE_ICONS[recovery.state] : "watch"} size={28} color={recovery?.state === "usual" ? colors.onColor : colors.background} /></View>
                     <View style={{ flex: 1 }}>
                         <Text accessibilityRole="header" style={[type.heading, { color: colors.text }]}>{t(recovery ? `app.recovery.state.${recovery.state}` : "app.recovery.none_today")}</Text>
                         <Text style={[type.small, { color: colors.secondaryText }]}>{recovery ? planned.length ? `${planned.join(" + ")}: ${t(`app.recovery.advice.${recovery.state}`)}` : t(`app.recovery.advice_rest.${recovery.state}`) : t("app.recovery.no_today", { date: dateText(days[days.length - 1].day, "d MMMM") })}</Text>
@@ -305,17 +317,20 @@ export default function HealthPage() {
                 {summaries.map((item) => {
                     const look = LOOKS[item.stat];
                     const values = squeeze(every.map((day) => day.data && statOf(day.data, item.stat)));
+                    const color = colors[MEASURES[item.stat].about];
                     const size = item.change === null ? "" : say(item.stat, Math.abs(item.change));
                     return (
                         <Tile
                             key={item.stat}
                             value={say(item.stat, item.average)}
                             label={t(`app.recovery.stat.${item.stat}`)}
+                            mark={<MeasureBadge stat={item.stat} />}
+                            color={color}
                             selected={item.stat === shown}
                             onPress={() => choose(item.stat)}
                             corner={item.change === null || size === say(item.stat, 0) ? undefined : <Change up={item.change > 0} good={look.better === (item.change > 0 ? "more" : "less")} text={size} />}
                         >
-                            {look.kind === "line" ? <Spark values={values} color={colors.shape} /> : <MiniBars parts={values.map((value) => [{ value: value ?? 0, color: colors.shape }])} />}
+                            {look.kind === "line" ? <Spark values={values} color={color} /> : <MiniBars parts={values.map((value) => [{ value: value ?? 0, color }])} />}
                         </Tile>
                     );
                 })}
@@ -325,9 +340,9 @@ export default function HealthPage() {
                 <Section title={t("app.recovery.nights")} action={bed && wake ? <Text style={[type.count, { color: colors.text }]}>{bed} – {wake}</Text> : undefined}>
                     <NightBars nights={nights.slice(-14)} label={bed && wake ? `${t("app.recovery.nights")}: ${t("app.recovery.from_to", { low: bed, high: wake })}` : t("app.recovery.nights")} />
                     <View style={[styles.legend, { marginTop: 8 }]}>
-                        {[{ name: t("app.recovery.long_night"), opacity: 1 }, { name: t("app.recovery.short_night"), opacity: 0.4 }].map((item) => (
+                        {[{ name: t("app.recovery.long_night"), full: true }, { name: t("app.recovery.short_night"), full: false }].map((item) => (
                             <View key={item.name} style={styles.legendItem}>
-                                <View style={[styles.dot, { backgroundColor: colors.shape, opacity: item.opacity }]} />
+                                <View style={[styles.dot, { borderWidth: 2, borderColor: colors.sleep, backgroundColor: item.full ? colors.sleep : "transparent" }]} />
                                 <Text style={[type.small, { color: colors.text }]}>{item.name}</Text>
                             </View>
                         ))}
@@ -339,7 +354,8 @@ export default function HealthPage() {
                 <Section column="right" title={t("app.recovery.week_active")} hint={t("app.recovery.week_active_hint")} action={active.total >= WEEK_GOAL ? <Ionicons name="checkmark-circle" size={24} color={colors.success} style={{ marginLeft: "auto" }} /> : undefined}>
                     <Text style={[type.figure, { color: colors.text }]}>{Math.round(active.total)}<Text style={[type.body, { color: colors.secondaryText, letterSpacing: 0 }]}> / {WEEK_GOAL} min</Text></Text>
                     <View style={[styles.goal, { backgroundColor: colors.secondary }]}>
-                        <View style={{ width: `${Math.min(1, active.total / WEEK_GOAL) * 100}%`, height: "100%", borderRadius: 9, backgroundColor: active.total >= WEEK_GOAL ? colors.success : colors.shape }} />
+                        {/* One part for each day. */}
+                        {week.map((item) => <View key={item.day} style={{ width: `${(item.minutes / Math.max(active.total, WEEK_GOAL)) * 100}%`, height: "100%", borderRightWidth: 2, borderRightColor: colors.background, backgroundColor: colors.energy }} />)}
                     </View>
                 </Section>
             ) : null}
@@ -380,6 +396,8 @@ export default function HealthPage() {
 const styles = StyleSheet.create({
     actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 18 },
     state: { flexDirection: "row", alignItems: "center", gap: 12 },
+    mood: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+    reading: { flexDirection: "row", alignItems: "center", gap: 12, marginBottom: 6 },
     signs: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 14 },
     sign: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 15, overflow: "hidden" },
     gaugeFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
@@ -389,8 +407,9 @@ const styles = StyleSheet.create({
     legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4 },
     legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
     dot: { width: 12, height: 12, borderRadius: 6 },
-    pair: { gap: 2 },
+    pair: { gap: 4 },
+    pairName: { flexDirection: "row", alignItems: "center", gap: 6 },
     pairLine: { flexDirection: "row", alignItems: "center", gap: 10 },
     pairValue: { width: 66, textAlign: "right", fontVariant: ["tabular-nums"] },
-    goal: { height: 18, borderRadius: 9, marginTop: 12, overflow: "hidden" },
+    goal: { flexDirection: "row", height: 24, borderRadius: 8, marginTop: 12, overflow: "hidden" },
 });

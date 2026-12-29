@@ -1,8 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { addDays, getDaysInMonth, parseISO } from "date-fns";
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Svg, { Circle, Line, Path, Polygon, Rect, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Path, Polygon, Rect, Stop, Text as SvgText } from "react-native-svg";
 import { Text } from "./text";
 import { usualClock } from "../lib/health-stats";
 import { lamps, useHardware } from "../lib/hardware";
@@ -119,7 +119,7 @@ const arc = (part: number) => {
 };
 
 /** A dial from `low` to `high`, filled up to the value. The notch is what is usual. */
-export function Gauge({ value, low, high, usual, text, label, color, summary }: { value: number; low: number; high: number; usual: number | null; text: string; label: string; color: string; summary: string }) {
+export function Gauge({ value, low, high, usual, text, label, color, icon, summary }: { value: number; low: number; high: number; usual: number | null; text: string; label: string; color: string; icon: ComponentProps<typeof Ionicons>["name"]; summary: string }) {
     const colors = useThemeColor();
     const phone = useIsPhone();
     const grown = useGrow();
@@ -131,7 +131,7 @@ export function Gauge({ value, low, high, usual, text, label, color, summary }: 
         <View accessible accessibilityLabel={summary} style={styles.gauge}>
             <View style={styles.dial}>
                 <Svg width="100%" height="100%" viewBox="0 0 120 104">
-                    <Path d={arc(1)} stroke={colors.secondary} strokeWidth={10} strokeLinecap={hardware ? "butt" : "round"} strokeDasharray={hardware ? lamps(sweep, 24) : undefined} fill="none" />
+                    <Path d={arc(1)} stroke={color} opacity={0.2} strokeWidth={10} strokeLinecap={hardware ? "butt" : "round"} strokeDasharray={hardware ? lamps(sweep, 24) : undefined} fill="none" />
                     {hardware
                         ? <Path d={arc(1)} stroke={color} strokeWidth={10} strokeDasharray={lamps(sweep, 24, Math.max(1, Math.round(part(value) * grown * 24)))} fill="none" />
                         : <Path d={arc(part(value) * Math.max(0.02, grown))} stroke={color} strokeWidth={10} strokeLinecap="round" fill="none" />}
@@ -143,7 +143,10 @@ export function Gauge({ value, low, high, usual, text, label, color, summary }: 
                     <Text numberOfLines={1} style={[phone ? styles.readingPhone : styles.reading, { color: colors.text }]}>{text}</Text>
                 </View>
             </View>
-            <Text style={[type.small, { color: colors.secondaryText }]}>{label}</Text>
+            <View style={styles.gaugeName}>
+                <Ionicons name={icon} size={15} color={color} />
+                <Text style={[type.small, { color: colors.secondaryText }]}>{label}</Text>
+            </View>
         </View>
     );
 }
@@ -185,32 +188,42 @@ export function Spark({ values, color, height = 44, goal }: { values: (number | 
     );
 }
 
-const NIGHTS = 190, SHORT = 7 * 3600;
+const NIGHTS = 236, SHORT = 7 * 3600;
 const fromNoon = (time: string) => (usualClock([time])! + 720) % 1440;
 
-/** Each night as a bar from falling asleep down to waking up. Short nights are paler. */
+/** The sky behind the nights, from the evening down to the morning. The same in light and dark, like the real one. */
+const SKY = ["#1B1547", "#231A5E", "#3F2B7F", "#7A4583"];
+const ON_SKY = "#FFFFFF", MOONLIGHT = "#CDBDFF";
+/** Across and down, as parts of the sky, and the size. */
+const STARS = [[0.06, 0.1, 1.2], [0.15, 0.3, 0.8], [0.23, 0.07, 1], [0.31, 0.2, 0.7], [0.42, 0.05, 1.3], [0.5, 0.26, 0.8], [0.58, 0.1, 0.9], [0.67, 0.05, 0.7], [0.74, 0.22, 1.2], [0.83, 0.08, 0.9], [0.91, 0.17, 1.3], [0.97, 0.05, 0.8], [0.11, 0.48, 0.7], [0.37, 0.42, 0.7], [0.63, 0.4, 0.7], [0.88, 0.44, 0.7]];
+
+/** Each night on the sky as a bar from falling asleep down to waking up. Short nights are only outlined. */
 export function NightBars({ nights, label }: { nights: HealthDay[]; label: string }) {
-    const colors = useThemeColor();
+    const hardware = useHardware();
+    const grown = useGrow();
     const dateText = useDateText();
     const [width, setWidth] = useState(0);
     const bars = nights.flatMap((night) => night.sleep_start && night.sleep_end ? [{ day: night.day, from: fromNoon(night.sleep_start), to: fromNoon(night.sleep_end), short: (night.sleep_seconds ?? SHORT) < SHORT }] : []).filter((bar) => bar.to > bar.from);
     if (!bars.length) return null;
     const first = Math.floor(Math.min(...bars.map((bar) => bar.from)) / 60) * 60, last = Math.ceil(Math.max(...bars.map((bar) => bar.to)) / 60) * 60;
-    const y = (minutes: number) => 8 + ((minutes - first) / (last - first)) * (NIGHTS - 34);
-    const slot = (width - 46) / bars.length, thick = Math.min(22, slot * 0.62);
-    const x = (index: number) => 46 + (index + 0.5) * slot;
+    const y = (minutes: number) => 16 + ((minutes - first) / (last - first)) * (NIGHTS - 50);
+    const slot = (width - 66) / bars.length, thick = Math.min(22, slot * 0.62);
+    const x = (index: number) => 56 + (index + 0.5) * slot;
     const hours = Array.from({ length: Math.floor((last - first) / 180) + 1 }, (_, index) => first + index * 180);
     return (
-        <View accessible accessibilityRole="image" accessibilityLabel={label} style={{ height: NIGHTS, marginTop: 6 }} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+        <View accessible accessibilityRole="image" accessibilityLabel={label} style={[{ height: NIGHTS, marginTop: 6, borderRadius: 14, overflow: "hidden", backgroundColor: SKY[1] }, hardware?.corner]} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
             {width ? (
                 <Svg width={width} height={NIGHTS}>
+                    <Defs><LinearGradient id="night-sky" x1="0" y1="0" x2="0" y2="1">{SKY.map((color, index) => <Stop key={color} offset={index / (SKY.length - 1)} stopColor={color} />)}</LinearGradient></Defs>
+                    <Rect width={width} height={NIGHTS} fill="url(#night-sky)" />
+                    {STARS.map(([across, down, size]) => <Circle key={across} cx={across * width} cy={down * NIGHTS} r={size} fill={ON_SKY} opacity={0.75} />)}
                     {hours.map((hour) => [
-                        <Line key={hour} x1={46} x2={width} y1={y(hour)} y2={y(hour)} stroke={colors.border} strokeWidth={1} />,
-                        <SvgText key={`${hour}-name`} x={0} y={y(hour) + 4} fontSize={12} fontFamily={FONT} fill={colors.secondaryText}>{`${String(((hour + 720) % 1440) / 60).padStart(2, "0")}:00`}</SvgText>,
+                        <Line key={hour} x1={56} x2={width - 10} y1={y(hour)} y2={y(hour)} stroke={ON_SKY} strokeWidth={1} opacity={0.18} />,
+                        <SvgText key={`${hour}-name`} x={12} y={y(hour) + 4} fontSize={12} fontFamily={FONT} fill={ON_SKY}>{`${String(((hour + 720) % 1440) / 60).padStart(2, "0")}:00`}</SvgText>,
                     ])}
                     {bars.map((bar, index) => [
-                        <Rect key={bar.day} x={x(index) - thick / 2} y={y(bar.from)} width={thick} height={y(bar.to) - y(bar.from)} rx={thick / 2} fill={colors.shape} opacity={bar.short ? 0.4 : 1} />,
-                        <SvgText key={`${bar.day}-name`} x={x(index)} y={NIGHTS - 4} fontSize={12} fontFamily={FONT} textAnchor="middle" fill={colors.secondaryText}>{dateText(bar.day, "EEEEE").toUpperCase()}</SvgText>,
+                        <Rect key={bar.day} x={x(index) - thick / 2} y={y(bar.from)} width={thick} height={(y(bar.to) - y(bar.from)) * Math.max(0.1, grown)} rx={hardware ? 2 : thick / 2} fill={MOONLIGHT} fillOpacity={bar.short ? 0.15 : 1} stroke={MOONLIGHT} strokeWidth={2} />,
+                        <SvgText key={`${bar.day}-name`} x={x(index)} y={NIGHTS - 10} fontSize={12} fontFamily={FONT} textAnchor="middle" fill={ON_SKY}>{dateText(bar.day, "EEEEE").toUpperCase()}</SvgText>,
                     ])}
                 </Svg>
             ) : null}
@@ -262,6 +275,7 @@ const styles = StyleSheet.create({
     weekItem: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, alignItems: "center", justifyContent: "center" },
     weekRest: { height: 38, justifyContent: "center" },
     gauge: { flex: 1, maxWidth: 170, alignItems: "center" },
+    gaugeName: { flexDirection: "row", alignItems: "center", gap: 5 },
     dial: { width: "100%", aspectRatio: 120 / 104 },
     middle: { alignItems: "center", justifyContent: "center", paddingTop: "8%" },
     reading: { fontFamily: NUMBERS, fontSize: 36, lineHeight: 40 },

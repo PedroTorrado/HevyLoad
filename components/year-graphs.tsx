@@ -102,7 +102,7 @@ export function YearWheel({ year, weeks, total, label, hours, summary }: { year:
 }
 
 /** A number, one or two words and a picture. Only tiles that can be tapped are in a box. `corner` is for a change, `selected` for tiles that choose something. */
-export function Tile({ value, label, corner, selected, full = false, onPress, children }: { value: string; label: string; corner?: ReactNode; selected?: boolean; /** The whole width on a phone. */ full?: boolean; onPress?: () => void; children?: ReactNode }) {
+export function Tile({ value, label, corner, mark, color, selected, full = false, onPress, children }: { value: string; label: string; corner?: ReactNode; /** A picture above the number, with the corner next to it. */ mark?: ReactNode; /** Of the edge while it is selected. */ color?: string; selected?: boolean; /** The whole width on a phone. */ full?: boolean; onPress?: () => void; children?: ReactNode }) {
     const colors = useThemeColor();
     const phone = useIsPhone();
     const hardware = useHardware();
@@ -112,12 +112,13 @@ export function Tile({ value, label, corner, selected, full = false, onPress, ch
             accessibilityState={selected === undefined ? undefined : { selected }}
             disabled={!onPress}
             onPress={onPress}
-            style={({ pressed }) => [styles.tile, onPress ? [styles.tileBox, phone && styles.tilePhone, { backgroundColor: colors.surface, borderColor: selected ? colors.shape : colors.border }] : { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: 10 }, phone && full && { flexBasis: "100%" }, { opacity: pressed && !hardware ? 0.7 : 1 }, onPress && hardware && { ...hardware.key(pressed || Boolean(selected)), ...(selected && { borderColor: colors.text, borderWidth: 1.5 }) }]}
+            style={({ pressed }) => [styles.tile, onPress ? [styles.tileBox, phone && styles.tilePhone, { backgroundColor: colors.surface, borderColor: selected ? color ?? colors.shape : colors.border }] : { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: 10 }, phone && full && { flexBasis: "100%" }, { opacity: pressed && !hardware ? 0.7 : 1 }, onPress && hardware && { ...hardware.key(pressed || Boolean(selected)), ...(selected && { borderColor: color ?? colors.text, borderWidth: 1.5 }) }]}
         >
+            {mark ? <View style={styles.tileMark}>{mark}{corner}</View> : null}
             <Text style={[phone ? styles.valuePhone : styles.value, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
             <View style={styles.tileLabel}>
                 <Text style={[type.small, { flexShrink: 1, color: colors.secondaryText }]}>{label}</Text>
-                {corner}
+                {mark ? null : corner}
             </View>
             {children ? <View style={styles.picture}>{children}</View> : null}
         </Pressable>
@@ -214,6 +215,7 @@ const styles = StyleSheet.create({
     tile: { flexGrow: 1, flexShrink: 1, flexBasis: "40%", minWidth: 0 },
     tileBox: { padding: 18, borderRadius: 14, borderWidth: 1.5 },
     tilePhone: { padding: 14 },
+    tileMark: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 },
     tileLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 10 },
     value: { fontFamily: NUMBERS, fontSize: 46, lineHeight: 56, fontVariant: ["tabular-nums"] },
     valuePhone: { fontFamily: NUMBERS, fontSize: 38, lineHeight: 46, fontVariant: ["tabular-nums"] },

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import { Platform, useColorScheme } from "react-native";
 import { loadAsync } from "expo-font";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { FIRST_LOOK, NUMBER_STYLES, PALETTES, readLook, SESSION_COLORS, type Look } from "./look";
+import { FIRST_LOOK, HEALTH_COLORS, NUMBER_STYLES, PALETTES, readLook, SESSION_COLORS, type Look } from "./look";
 
 export const Colors = {
   light: {
@@ -31,6 +31,10 @@ export const Colors = {
     run: "#B85600",
     /** Mixed sessions, such as Hyrox, and nothing else. */
     mixed: "#0E9F8E",
+    /** Health data: sleep, heart and energy, and nothing else. */
+    sleep: "#6D28C9",
+    heart: "#C41E63",
+    energy: "#0089BD",
     /** Text and icons on top of any of the four colours above. */
     onColor: "#FFFFFF",
     /** Only for something waiting on the lifter's decision. */
@@ -55,6 +59,9 @@ export const Colors = {
     tint: "#1F8CFF",
     run: "#E0812F",
     mixed: "#0E9F8E",
+    sleep: "#A97BFF",
+    heart: "#FF5C8D",
+    energy: "#36C5F0",
     onColor: "#0B1118",
     suggestion: "#332A00",
   },
@@ -103,7 +110,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const isDark = themeMode === "auto" ? systemScheme === "dark" : themeMode === "dark";
   const scheme = isDark ? "dark" : "light";
-  const colors = useMemo(() => ({ ...Colors[scheme], ...PALETTES[look.palette][scheme], ...SESSION_COLORS[look.sessions][scheme] }), [scheme, look.palette, look.sessions]);
+  const colors = useMemo(() => ({ ...Colors[scheme], ...PALETTES[look.palette][scheme], ...SESSION_COLORS[look.sessions][scheme], ...HEALTH_COLORS[look.sessions][scheme] }), [scheme, look.palette, look.sessions]);
 
   useEffect(() => {
     if (!ready) return;

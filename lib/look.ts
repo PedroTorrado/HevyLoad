@@ -37,6 +37,18 @@ export const SESSION_COLORS = {
     knobs: { light: { tint: "#1558C0", run: "#D63E0A", mixed: "#0A9080" }, dark: { tint: "#3F8CFF", run: "#FF5A2B", mixed: "#00A3AD" } },
 } as const;
 
+/**
+ * Sleep, heart and energy on the Health page. There is a set for each set of session colours, so that none of them
+ * looks like a session or like done.
+ */
+export const HEALTH_COLORS = {
+    classic: { light: { sleep: "#6D28C9", heart: "#C41E63", energy: "#0089BD" }, dark: { sleep: "#A97BFF", heart: "#FF5C8D", energy: "#36C5F0" } },
+    dusk: { light: { sleep: "#23409E", heart: "#C41E63", energy: "#2684E0" }, dark: { sleep: "#6F8FEA", heart: "#FF6A8E", energy: "#5CCBFF" } },
+    candy: { light: { sleep: "#6D28C9", heart: "#A8321E", energy: "#008A96" }, dark: { sleep: "#A97BFF", heart: "#FF7A62", energy: "#35CFD8" } },
+    berry: { light: { sleep: "#0F5180", heart: "#A839DE", energy: "#028A9B" }, dark: { sleep: "#4C9BFF", heart: "#E9A0FF", energy: "#22C7B2" } },
+    knobs: { light: { sleep: "#6D28C9", heart: "#B5186A", energy: "#0084B8" }, dark: { sleep: "#B08AFF", heart: "#FF5FA8", energy: "#4CCBF5" } },
+} as const satisfies Record<keyof typeof SESSION_COLORS, unknown>;
+
 /** Lettering for the big numbers. They are all narrow, so a long number fits whichever is chosen. */
 export const NUMBER_STYLES = {
     tall: { family: "BarlowCondensed", file: require("@expo-google-fonts/barlow-condensed/600SemiBold/BarlowCondensed_600SemiBold.ttf") },

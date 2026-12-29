@@ -1,8 +1,11 @@
+import { Ionicons } from "@expo/vector-icons";
+import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Text } from "./text";
 import type { Stat } from "../lib/health-stats";
 import { compareWithUsual, measureOf, recentRange, usual, type HealthDay, type Measure, type Recovery } from "../lib/recovery";
+import { useHardware } from "../lib/hardware";
 import { useThemeColor } from "../lib/theme";
 import { Gauge } from "./glance";
 import { type } from "./ui";
@@ -21,6 +24,30 @@ export function useStatText() {
 }
 
 export const STATE_ICONS = { usual: "checkmark-circle", learning: "hourglass", watch: "alert-circle", easier: "bed" } as const;
+
+/** What each measure is about, which gives its colour, and its picture. */
+export const MEASURES = {
+    sleep: { about: "sleep", icon: "moon" },
+    breaths: { about: "sleep", icon: "cloudy-night" },
+    resting_hr: { about: "heart", icon: "heart" },
+    stress: { about: "heart", icon: "pulse" },
+    vo2max: { about: "heart", icon: "fitness" },
+    battery: { about: "energy", icon: "battery-charging" },
+    steps: { about: "energy", icon: "footsteps" },
+    active_minutes: { about: "energy", icon: "stopwatch" },
+    active_kcal: { about: "energy", icon: "flame" },
+} as const satisfies Record<Stat, { about: "sleep" | "heart" | "energy"; icon: ComponentProps<typeof Ionicons>["name"] }>;
+
+/** The picture of a measure on its own colour. */
+export function MeasureBadge({ stat, size = 30 }: { stat: Stat; size?: number }) {
+    const colors = useThemeColor();
+    const hardware = useHardware();
+    return (
+        <View accessible={false} style={[{ width: size, height: size, borderRadius: size / 2, alignItems: "center", justifyContent: "center", backgroundColor: colors[MEASURES[stat].about] }, hardware?.pad]}>
+            <Ionicons name={MEASURES[stat].icon} size={size * 0.56} color={colors.onColor} />
+        </View>
+    );
+}
 
 /** Whether there is a usual value to compare any of the dials with. */
 export const hasUsual = (days: HealthDay[], recovery: Recovery) => (["sleep", "resting_hr", "battery"] as const).some((measure) => measureOf(recovery.day, measure) !== null && usual(days, measure, recovery.day.day) !== null);
@@ -47,7 +74,8 @@ export function RecoveryGauges({ days, recovery }: { days: HealthDay[]; recovery
                     low={item.low}
                     high={item.high}
                     usual={item.normal}
-                    color={colors.shape}
+                    color={colors[MEASURES[item.measure].about]}
+                    icon={MEASURES[item.measure].icon}
                     text={say(item.measure, item.value)}
                     label={t(`app.recovery.short.${item.measure}`)}
                     summary={`${t(`app.recovery.stat.${item.measure}`)}: ${say(item.measure, item.value)}${item.normal === null ? "" : `. ${t("app.recovery.usual", { value: say(item.measure, item.normal) })}`}`}
@@ -78,7 +106,7 @@ export function MeasureToday({ days, day, measure }: { days: HealthDay[]; day: H
                     <View style={styles.strip}>
                         <View style={[styles.track, { backgroundColor: colors.border }]} />
                         <View style={[styles.usual, { left: place(normal), backgroundColor: colors.text }]} />
-                        <View style={[styles.today, { left: place(value), backgroundColor: colors.shape, borderColor: colors.background }]} />
+                        <View style={[styles.today, { left: place(value), backgroundColor: colors[MEASURES[measure].about], borderColor: colors.background }]} />
                     </View>
                     <View style={styles.head}>
                         <Text style={[type.small, { color: colors.secondaryText }]}>{say(measure, low)}</Text>

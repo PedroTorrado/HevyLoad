@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Platform, View, type GestureResponderEvent } from "react-native";
-import Svg, { Circle, Line, Polyline, Text as SvgText } from "react-native-svg";
+import Svg, { Circle, Defs, Line, LinearGradient, Polygon, Polyline, Stop, Text as SvgText } from "react-native-svg";
 import { useThemeColor } from "../lib/theme";
 import { useDateText } from "./ui";
 
@@ -21,7 +21,7 @@ export function niceStep(range: number) {
 }
 
 /** Values over time. Moving or dragging across it picks the nearest day; rings mark new bests. */
-export function LineChart({ points, color, selected, onSelect, label }: { /** Only for a strength or running measure. */ color?: string; points: ChartPoint[]; selected: ChartPoint; onSelect: (point: ChartPoint) => void; label: string }) {
+export function LineChart({ points, color, filled = false, selected, onSelect, label }: { /** Only for a strength or running measure. */ color?: string; /** Colour under the line too. */ filled?: boolean; points: ChartPoint[]; selected: ChartPoint; onSelect: (point: ChartPoint) => void; label: string }) {
     const colors = useThemeColor();
     const ink = color ?? colors.shape;
     const dateText = useDateText();
@@ -78,6 +78,12 @@ export function LineChart({ points, color, selected, onSelect, label }: { /** On
                     {ticks.map((tick) => (
                         <SvgText key={`label-${tick}`} x={PAD.left - 8} y={y(tick) + 4} fontSize={12} fontFamily="system-ui" fill={colors.secondaryText} textAnchor="end">{String(Math.round(tick * 10) / 10)}</SvgText>
                     ))}
+                    {filled ? (
+                        <>
+                            <Defs><LinearGradient id="under-line" x1="0" y1="0" x2="0" y2="1"><Stop offset={0} stopColor={ink} stopOpacity={0.4} /><Stop offset={1} stopColor={ink} stopOpacity={0.04} /></LinearGradient></Defs>
+                            <Polygon points={[`${x(0)},${y(low)}`, ...points.map((point, index) => `${x(index)},${y(point.value)}`), `${x(points.length - 1)},${y(low)}`].join(" ")} fill="url(#under-line)" />
+                        </>
+                    ) : null}
                     <Line x1={x(chosen)} x2={x(chosen)} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke={colors.control} strokeWidth={1} />
                     <Polyline points={points.map((point, index) => `${x(index)},${y(point.value)}`).join(" ")} fill="none" stroke={ink} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
                     {points.map((point, index) => point.record ? <Circle key={point.id} cx={x(index)} cy={y(point.value)} r={4} fill={colors.surface} stroke={colors.text} strokeWidth={2} /> : null)}
