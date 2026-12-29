@@ -1,8 +1,48 @@
+import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { describeEdit, mainBarbellLift, prescription, type ChangeLine, type PlanChange, type PlanSession } from "../lib/plan";
-import { useThemeColor } from "../lib/theme";
-import { KilometreBlocks, LoadedBar, type, useDateText } from "./ui";
+import { KINDS, useKindColor, useThemeColor, type Kind } from "../lib/theme";
+import { KilometreBlocks, LoadedBar, TextLink, type, useDateText } from "./ui";
+import { GarminSend, StepList } from "./run-steps";
+import { hoursText } from "../lib/year-stats";
+
+/** Text that starts at three lines, with the rest one tap away. */
+function LongText({ text, strong = false, full = false }: { text: string; strong?: boolean; full?: boolean }) {
+    const { t } = useTranslation();
+    const colors = useThemeColor();
+    const [all, setAll] = useState(false);
+    const long = !full && (text.length > 150 || text.split("\n").length > 3);
+    return (
+        <View>
+            <Text numberOfLines={long && !all ? 3 : undefined} style={[type.body, { color: strong ? colors.text : colors.secondaryText }]}>{text}</Text>
+            {long ? <TextLink label={t(all ? "app.plan.less" : "app.plan.more")} onPress={() => setAll(!all)} /> : null}
+        </View>
+    );
+}
+
+export interface PlanWeekBar { week: number; parts: Record<Kind, number>; test: boolean; waiting: boolean }
+
+/** The whole plan, one bar a week: strength at the bottom, then running, then mixed. A flag marks a week with a test, a coloured column a week with a suggestion waiting. */
+export function PlanBars({ weeks, current, selected, onSelect, describe }: { weeks: PlanWeekBar[]; current: number; selected: number; onSelect: (week: number) => void; describe: (week: PlanWeekBar) => string }) {
+    const colors = useThemeColor();
+    const color = useKindColor();
+    const most = Math.max(...weeks.map((week) => KINDS.reduce((sum, kind) => sum + week.parts[kind], 0)), 1);
+    return (
+        <View style={styles.bars}>
+            {weeks.map((week) => (
+                <Pressable key={week.week} accessibilityRole="button" accessibilityLabel={describe(week)} accessibilityState={{ selected: week.week === selected }} onPress={() => onSelect(week.week)} style={[styles.bar, week.waiting && { backgroundColor: colors.suggestion }]}>
+                    {week.test ? <Ionicons name="flag" size={11} color={week.week === selected ? colors.text : colors.secondaryText} style={{ marginBottom: 3 }} /> : null}
+                    <View style={{ width: "100%", maxWidth: 30, gap: 1, opacity: week.week === selected ? 1 : 0.45 }}>
+                        {[...KINDS].reverse().map((kind) => week.parts[kind] > 0 ? <View key={kind} style={{ height: Math.max(3, (week.parts[kind] / most) * 104), borderRadius: 3, backgroundColor: color(kind) }} /> : null)}
+                    </View>
+                    <Text numberOfLines={1} style={[styles.barName, { color: week.week === current ? colors.text : colors.secondaryText, fontWeight: week.week === current ? "700" : "400" }]}>{week.week === current || ((week.week === 1 || week.week % 5 === 0) && Math.abs(week.week - current) > 1) ? week.week : " "}</Text>
+                </Pressable>
+            ))}
+        </View>
+    );
+}
 
 /** "5 km at 6:50-7:15/km, about 35 min" or "8 exercises, about 40 min". */
 export function useSessionSummary() {
@@ -15,10 +55,11 @@ export function useSessionSummary() {
     };
 }
 
-/** The full prescription: main lift or distance drawn, then every exercise, then the notes. */
-export function SessionPrescription({ session }: { session: PlanSession }) {
+/** The prescription: main lift or distance drawn, then every exercise, then the notes. `full` leaves nothing folded away. */
+export function SessionPrescription({ session, full = false }: { session: PlanSession; full?: boolean }) {
     const { t } = useTranslation();
     const colors = useThemeColor();
+    const [around, setAround] = useState(false);
     const details = session.details ?? {};
     const lift = mainBarbellLift(details);
     return (
@@ -31,6 +72,8 @@ export function SessionPrescription({ session }: { session: PlanSession }) {
             ) : null}
             {details.distance_km ? <KilometreBlocks distance={details.distance_km} /> : null}
             {details.pace ? <Text style={[type.strong, { color: colors.text, marginTop: 10 }]}>{details.pace}</Text> : null}
+            {details.run_steps ? <StepList steps={details.run_steps} /> : null}
+            <GarminSend session={session} />
             {details.exercises?.length ? (
                 <View style={{ marginTop: 14 }}>
                     {details.exercises.map((exercise, index) => (
@@ -44,37 +87,70 @@ export function SessionPrescription({ session }: { session: PlanSession }) {
                     ))}
                 </View>
             ) : null}
-            {([["warmup", details.warmup], ["cooldown", details.cooldown], ["notes", details.notes], ["result", session.completion_notes]] as const).map(([key, value]) => value ? (
+            {([["notes", details.notes], ["result", session.completion_notes]] as const).map(([key, value]) => value ? (
                 <View key={key} style={{ marginTop: 14 }}>
                     <Text style={[type.strong, { color: colors.text }]}>{t(`app.plan.${key}`)}</Text>
-                    <Text style={[type.body, { color: colors.secondaryText }]}>{value}</Text>
+                    <LongText text={value} full={full} />
                 </View>
             ) : null)}
+            {details.warmup || details.cooldown ? (
+                <View style={{ marginTop: full ? 14 : 10 }}>
+                    {full ? null : <Pressable accessibilityRole="button" accessibilityState={{ expanded: around }} onPress={() => setAround(!around)} style={({ pressed }) => [styles.around, { opacity: pressed ? 0.6 : 1 }]}>
+                        <Text style={[type.strong, { color: colors.text }]}>{t("app.plan.around")}</Text>
+                        <Ionicons name={around ? "chevron-up" : "chevron-down"} size={16} color={colors.secondaryText} />
+                    </Pressable>}
+                    {around || full ? ([["warmup", details.warmup], ["cooldown", details.cooldown]] as const).map(([key, value]) => value ? (
+                        <View key={key} style={{ marginBottom: 10 }}>
+                            <Text style={[full ? type.strong : type.small, { color: colors.text, fontWeight: "600" }]}>{t(`app.plan.${key}`)}</Text>
+                            <Text style={[type.body, { color: colors.secondaryText }]}>{value}</Text>
+                        </View>
+                    ) : null) : null}
+                </View>
+            ) : null}
         </View>
     );
 }
 
-/** The old and new value of everything a change touches. */
+/** What a change does: distances and times as two bars, the rest as the old value next to the new one. */
 export function ChangeLines({ change }: { change: PlanChange }) {
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
     const colors = useThemeColor();
     const dateText = useDateText();
     const show = (line: ChangeLine, value: string) => {
-        if (line.field === "date") return dateText(value, "EEEE d MMMM");
+        if (line.field === "date") return dateText(value, "EEE d MMM");
         if (line.field === "distance") return `${value} km`;
-        if (line.field === "duration") return `${value} min`;
+        if (line.field === "duration") return hoursText(Number(value));
         if (line.field === "status") return t(`app.plan.status.${value}`);
         return value;
     };
-    const lines = describeEdit(change.before, change.after);
+    function renderLine(line: ChangeLine) {
+        const { from, to } = line;
+        if (to && ["notes", "warmup", "cooldown"].includes(line.field)) return <LongText text={to} strong />;
+        const sizes = [Number(from), Number(to)];
+        if (from && to && (line.field === "distance" || line.field === "duration") && sizes.every((size) => size > 0)) {
+            return [from, to].map((value, index) => (
+                <View key={index} style={styles.compare}>
+                    <View style={{ flex: 1 }}><View style={{ width: `${(sizes[index] / Math.max(...sizes)) * 100}%`, height: 12, borderRadius: 6, backgroundColor: index ? colors.shape : colors.control }} /></View>
+                    <Text style={[index ? type.strong : type.body, styles.compareValue, { color: index ? colors.text : colors.secondaryText }]}>{show(line, value)}</Text>
+                </View>
+            ));
+        }
+        return (
+            <View style={styles.swap}>
+                {from ? <Text style={[type.body, { flexShrink: 1, color: colors.secondaryText, textDecorationLine: "line-through" }]}>{show(line, from)}</Text> : null}
+                {from ? <Ionicons name="arrow-forward" size={15} color={colors.secondaryText} /> : null}
+                <Text style={[type.strong, { flexShrink: 1, color: colors.text }]}>{to ? show(line, to) : t("app.plan.removed")}</Text>
+            </View>
+        );
+    }
+    const lines = describeEdit(change.before, change.after, i18n.language);
     if (!lines.length) return null;
     return (
-        <View style={{ marginTop: 10, gap: 10 }}>
+        <View style={{ marginTop: 14, gap: 12 }}>
             {lines.map((line, index) => (
                 <View key={index}>
                     <Text style={[type.small, { color: colors.secondaryText }]}>{line.name ?? t(`app.plan.field.${line.field}`)}</Text>
-                    {line.from ? <Text style={[type.body, { color: colors.secondaryText, textDecorationLine: "line-through" }]}>{show(line, line.from)}</Text> : null}
-                    <Text style={[type.strong, { color: colors.text }]}>{line.to ? show(line, line.to) : t("app.plan.removed")}</Text>
+                    {renderLine(line)}
                 </View>
             ))}
         </View>
@@ -82,6 +158,13 @@ export function ChangeLines({ change }: { change: PlanChange }) {
 }
 
 const styles = StyleSheet.create({
+    bars: { flexDirection: "row", alignItems: "flex-end", gap: 3, marginTop: 10 },
+    bar: { flex: 1, minWidth: 0, height: 146, borderRadius: 4, alignItems: "center", justifyContent: "flex-end" },
+    barName: { fontSize: 12, lineHeight: 16, height: 16, marginTop: 5, overflow: "visible", minWidth: 18, textAlign: "center" },
+    around: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 40 },
+    compare: { flexDirection: "row", alignItems: "center", gap: 12 },
+    compareValue: { width: 72, textAlign: "right" },
+    swap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
     exercise: { borderTopWidth: 1, paddingVertical: 10 },
     exerciseHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 16 },
     exerciseName: { flex: 1 },

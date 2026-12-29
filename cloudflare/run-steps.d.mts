@@ -1,0 +1,11 @@
+export type RunStep = { type: "warmup" | "run" | "recovery" | "walk" | "cooldown"; duration_s?: number; distance_m?: number; pace_s_per_km?: [number, number] };
+export type RunSteps = (RunStep | { type: "repeat"; count: number; steps: RunStep[] })[];
+type Details = { run_steps?: RunSteps; run_steps_for?: Record<string, unknown>; pace?: string; distance_km?: number; duration_minutes?: number };
+type Session = { title: string; session_date: string; mode: string; status: string; details?: Details };
+export function checkSteps(steps: unknown): RunSteps;
+export function areStepsOutdated(details: Details | undefined): boolean;
+export function sendProblem(session: Session, now?: number): "status" | "past" | "mode" | "steps" | "outdated" | null;
+export function fingerprint(session: Session): string;
+export function describeStep(step: RunStep, language?: string): string;
+export function describeSteps(steps: RunSteps, language?: string): string;
+export function toGarminWorkout(session: Session): Record<string, unknown>;

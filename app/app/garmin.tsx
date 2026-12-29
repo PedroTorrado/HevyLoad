@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useRouter } from "expo-router";
 import { Linking, StyleSheet, Text, View } from "react-native";
 import { Button, Field, Loading, Notice, Screen, type } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
@@ -28,6 +29,7 @@ async function ask(method: "GET" | "POST" | "DELETE", path = "", body?: object):
 }
 
 export default function Garmin() {
+    const router = useRouter();
     const { t } = useTranslation();
     const colors = useThemeColor();
     const [status, setStatus] = useState<Status>("loading");
@@ -95,6 +97,7 @@ export default function Garmin() {
                 <>
                     <Text style={[type.strong, { color: colors.text, marginTop: 16 }]}>{t("app.garmin.connected")}</Text>
                     <Text style={text}>{t(daily ? "app.garmin.connected_hint_daily" : "app.garmin.connected_hint")}</Text>
+                    <View style={styles.actions}><Button label={t("app.recovery.open")} onPress={() => router.push("/app/recovery" as any)} /></View>
                     <Text style={[...text, { marginTop: 36 }]}>{t("app.garmin.disconnect_hint")}</Text>
                     <View style={styles.actions}><Button label={t("app.garmin.disconnect")} kind="danger" disabled={busy} onPress={() => send("DELETE")} /></View>
                 </>

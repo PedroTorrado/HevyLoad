@@ -19,7 +19,7 @@
       "title": "Train for the next test",
       "subtitle": "HevyLoad turns your workouts into a plan with dated targets, and shows how close you are.",
       "signin": "Sign in",
-      "signup": "Create an account"
+      "invited": "New here? Ask the person who runs HevyLoad for an invite link."
     },
     "signin": {
       "title": "Welcome back",
@@ -28,8 +28,6 @@
       "password": "Password",
       "forgot": "Forgot your password?",
       "action": "Sign in",
-      "footer": "Don't have an account?",
-      "footerAction": "Create one",
       "invalidEmail": "Enter an email address like name@example.com."
     },
     "signup": {
@@ -43,7 +41,16 @@
       "footer": "Already have an account?",
       "footerAction": "Sign in",
       "cameraPermissionError": "Camera permission is required.",
-      "photo": "Add a photo"
+      "photo": "Add a photo",
+      "checking": "Checking your invite…",
+      "invite_title": "You need an invite",
+      "invite_text": "This page only opens with an invite link that hasn't been used or run out. Ask the person who runs HevyLoad for a new one.",
+      "failed_title": "Couldn't check your invite",
+      "failed_text": "Check your internet connection, then open the link again.",
+      "refused_invite": "This invite has been used or has run out. Ask for a new one.",
+      "refused_email": "This email address can't be used. It may already have an account, so try signing in.",
+      "refused_password": "This password is too easy to guess, or too long. Choose another one.",
+      "refused_failed": "Your account wasn't created. Try again in a moment."
     },
     "forgot_password": {
       "title": "Reset your password",
@@ -61,7 +68,26 @@
       "success": "Your password is updated. Sign in with the new one."
     },
     "passwordMismatch": "Passwords do not match.",
-    "passwordUpdated": "Password updated successfully."
+    "passwordUpdated": "Password updated successfully.",
+    "consent": {
+      "title": "Connect Claude to HevyLoad",
+      "signin": "Sign in to HevyLoad to continue.",
+      "intro": "You are signed in as {{email}}.",
+      "read": "Claude will be able to read your plan, goals, workouts, runs, bodyweight, and your sleep and heart rate if you use Garmin.",
+      "save": "Claude can save your Hevy workouts and fetch your Garmin data here when you ask for an update. HevyLoad then matches them to your plan and may adjust coming sessions, which you can undo.",
+      "suggest": "Claude can suggest changes to your plan. You accept or decline each one in HevyLoad.",
+      "leaves": "What Claude reads goes to your Claude account and is handled under its privacy settings.",
+      "stop": "You can disconnect Claude at any time in Profile.",
+      "warning": "Only continue if you just started this yourself in Claude.",
+      "allow": "Connect",
+      "deny": "Don't connect",
+      "switch": "Use another HevyLoad account",
+      "home": "Go to HevyLoad",
+      "expired_title": "This request can't be used",
+      "expired": "It may have run out of time. Go back to Claude and connect HevyLoad again.",
+      "refused_title": "Not connected",
+      "refused": "This request didn't come from Claude, so HevyLoad stopped it. Nothing was shared."
+    }
   },
   "app": {
     "dashboard": {
@@ -129,13 +155,10 @@
       "previous": "Previous month",
       "next": "Next month",
       "no_workouts": "No workouts this month.",
-      "summary_one": "{{count}} workout with {{sets}}.",
-      "summary_other": "{{count}} workouts with {{sets}}.",
-      "before_zero": "None the month before.",
-      "before_one": "{{count}} workout the month before.",
-      "before_other": "{{count}} workouts the month before.",
-      "share": "{{count}} sets, {{percent}}%",
-      "error": "This month couldn't be loaded. Check your connection and try again."
+      "error": "This month couldn't be loaded. Check your connection and try again.",
+      "list": "Workouts",
+      "compared": "Arrows compare with {{month}}.",
+      "compared_part": "Arrows compare with the first {{day}} days of {{month}}."
     },
     "workout": {
       "not_found": "This workout no longer exists.",
@@ -216,7 +239,6 @@
       "countdown_one": "{{count}} day to {{event}}",
       "countdown_other": "{{count}} days to {{event}}",
       "week_of": "Week {{week}} of {{weeks}}",
-      "week_summary": "Week {{week}} of {{weeks}}, with {{done}} of {{due}} sessions done so far. Taller weeks have a test.",
       "today": "Today",
       "in_days_one": "in {{count}} day",
       "in_days_other": "in {{count}} days",
@@ -235,7 +257,21 @@
       "no_plan": "Goals come from your training plan. Import one to see its targets here.",
       "open_calendar": "Open plan",
       "error": "Your goals couldn't be loaded. Check your connection and try again.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "days_one": "day",
+      "days_other": "days",
+      "week": "Week",
+      "sessions": "Sessions done",
+      "targets": "Targets reached",
+      "all": "All targets",
+      "weeks_hint": "Each bar is a week of the plan. Taller weeks have a test. Sessions done counts the ones due so far.",
+      "short": {
+        "achieved": "Reached",
+        "ahead": "Ahead",
+        "on_track": "On track",
+        "in_progress": "Now",
+        "behind": "Behind"
+      }
     },
     "suggestions": {
       "eyebrow": "TRAINING PLANNER",
@@ -290,18 +326,17 @@
       "goals": "Goals",
       "history": "History",
       "progress": "Progress",
-      "back": "Go back"
+      "back": "Go back",
+      "health": "Health",
+      "year": "Year"
     },
     "today": {
-      "challenge_today": "{{goal}} is today",
-      "challenge_one": "{{goal}} in {{count}} day",
-      "challenge_other": "{{goal}} in {{count}} days",
       "no_challenge": "No test coming up",
       "waiting_one": "Claude has {{count}} suggestion for you",
       "waiting_other": "Claude has {{count}} suggestions for you",
       "review": "Review",
       "session": "Today's session",
-      "rest": "Nothing planned today. Rest counts too.",
+      "rest": "Rest day",
       "next": "Coming up",
       "open_plan": "Open plan",
       "recent": "Last workouts",
@@ -313,7 +348,13 @@
       "no_workouts": "No workouts yet.",
       "error": "Today couldn't be loaded. Check your connection and try again.",
       "sets_one": "{{count}} set",
-      "sets_other": "{{count}} sets"
+      "sets_other": "{{count}} sets",
+      "next_test": "Next test",
+      "week": "This week",
+      "week_workouts": "Workouts this week",
+      "week_time": "Training this week",
+      "week_lifted": "Lifted this week",
+      "week_ran": "Run this week"
     },
     "plan": {
       "title": "Plan",
@@ -321,8 +362,6 @@
       "from_claude": "Claude",
       "from_rule": "Plan rule",
       "from_user": "You",
-      "none": "Nothing is waiting for your decision.",
-      "none_hint": "After a workout, ask Claude to update your plan. New suggestions appear here for you to accept or decline.",
       "copy": "Copy the request for Claude",
       "copied": "Copied. Paste it to Claude.",
       "request": "Update my HevyLoad plan. Read my latest Hevy workouts and any runs I uploaded, match them to the plan, and check my goals. If something should change, add it as a suggestion in the app with the reason and the evidence, so I can accept or decline it.",
@@ -360,7 +399,8 @@
         "notes": "Note",
         "warmup": "Warm-up",
         "cooldown": "Cool-down",
-        "exercise": "Exercise"
+        "exercise": "Exercise",
+        "steps": "Steps"
       },
       "removed": "Removed",
       "warmup": "Warm-up",
@@ -371,8 +411,6 @@
       "mark_done": "Mark done",
       "skip": "Skip",
       "reset": "Back to planned",
-      "show": "Show details",
-      "hide": "Hide details",
       "changes": "What changed",
       "state": {
         "applied": "Applied",
@@ -384,7 +422,23 @@
       "no_plan_hint": "Ask Claude to write your training plan, then import the file here.",
       "file": "Plan file",
       "error": "Your plan couldn't be loaded. Check your connection and try again.",
-      "retry": "Try again"
+      "retry": "Try again",
+      "more": "Show more",
+      "less": "Show less",
+      "around": "Warm-up and cool-down",
+      "mixed": "Mixed",
+      "test": "Test",
+      "done": "Sessions done",
+      "planned_time": "Planned time",
+      "planned_run": "Planned running",
+      "count_one": "{{count}} session",
+      "count_other": "{{count}} sessions",
+      "bars_hint": "Each bar is a week of the plan. The taller it is, the more training time is planned. Tap one to see that week.",
+      "bars_hint_count": "Each bar is a week of the plan. The taller it is, the more sessions are planned. Tap one to see that week.",
+      "what": "What to do",
+      "session_missing": "This workout isn't in your plan any more.",
+      "next_suggestion_one": "{{count}} more suggestion",
+      "next_suggestion_other": "{{count}} more suggestions, next"
     },
     "plan_file": {
       "title": "Plan file",
@@ -414,13 +468,9 @@
     },
     "progress": {
       "last_year": "Last 12 months",
-      "lifts": "Best lift each month",
       "squat": "Squat",
       "bench": "Bench press",
       "deadlift": "Deadlift",
-      "not_trained": "No sets",
-      "lifts_hint": "Estimated one-rep max from sets of up to 10 reps.",
-      "next_target": "Next target: {{goal}}, {{target}} on {{date}}.",
       "months": "Month by month",
       "workouts": "Workouts",
       "tonnes": "Weight lifted",
@@ -430,35 +480,29 @@
       "count_workouts_other": "{{count}} workouts",
       "count_records_one": "{{count}} record",
       "count_records_other": "{{count}} records",
-      "dots": "DOTS over time",
       "dots_chart_one": "DOTS points over time, {{count}} month",
       "dots_chart_other": "DOTS points over time, {{count}} months",
-      "dots_pick": "Pick a month on the chart to compare it with your latest. Lifts and bodyweight are in kg.",
       "dots_hint": "DOTS scores your lifts for your bodyweight. Each month uses your best estimated squat, bench press and deadlift. Months missing a lift or a weigh-in within a month are left out.",
-      "change": "Change",
       "weight": "Bodyweight",
       "weight_chart_one": "Bodyweight over time, {{count}} weigh-in",
       "weight_chart_other": "Bodyweight over time, {{count}} weigh-ins",
       "no_weight": "No weigh-ins in this period.",
       "days": "Every training day",
-      "pick_day": "Pick a coloured day to see what you did.",
-      "slower_runs": "Slower runs",
-      "faster_runs": "Faster",
-      "total": "Three-lift total",
-      "total_hint": "Your best estimated max in each lift, from your whole history.",
-      "sum": "Total",
-      "ratio": "{{ratio}} times your bodyweight",
+      "total": "Best three-lift total ever",
       "muscles": "Where the sets went",
       "exercises": "Most trained exercises",
       "all_records": "See every record",
       "empty": "Add your first workout to see your progress here.",
-      "error": "Your progress couldn't be loaded. Check your connection and try again."
+      "error": "Your progress couldn't be loaded. Check your connection and try again.",
+      "times": "your bodyweight",
+      "goal": "goal {{target}} by {{date}}",
+      "since": "compared with {{date}}"
     },
     "garmin": {
       "section": "Connected apps",
       "title": "Garmin",
-      "row": "Bring in your runs",
-      "intro": "Sign in once and your Garmin runs come in when you ask Claude to update.",
+      "row": "Bring in your runs and recovery",
+      "intro": "Sign in once and your Garmin runs, sleep and heart rate come in when you open HevyLoad.",
       "intro_daily": "Sign in once and your Garmin runs come in every day.",
       "privacy": "Your password goes through the HevyLoad server to Garmin and is not saved. The server keeps only an encrypted login token.",
       "email": "Garmin email",
@@ -470,11 +514,11 @@
       "confirm": "Confirm",
       "restart": "Start again",
       "connected": "Garmin is connected.",
-      "connected_hint": "After a run, let your watch sync, then ask Claude to update.",
+      "connected_hint": "After a run or a night's sleep, let your watch sync, then open HevyLoad.",
       "connected_hint_daily": "New runs come in once a day, after your watch has synced.",
       "disconnect": "Disconnect Garmin",
-      "disconnect_hint": "This removes your login token from the server. Runs already saved stay.",
-      "unavailable": "Garmin can't be reached from this address right now.",
+      "disconnect_hint": "This removes your login token from the server. What is already saved stays. You can delete health data on the Health page.",
+      "unavailable": "The server that connects Garmin is off or offline. Try again later.",
       "open": "Open the main address",
       "retry": "Try again",
       "error": {
@@ -485,6 +529,336 @@
         "forbidden": "Garmin isn't turned on for this account yet. Ask the person who runs HevyLoad to add you.",
         "failed": "Garmin couldn't be reached. Try again in a few minutes.",
         "renew": "Garmin signed you out. Sign in again to keep your runs coming in."
+      }
+    },
+    "claude": {
+      "title": "Claude",
+      "row": "Ask about your training and get plan suggestions",
+      "intro": "Connect HevyLoad to your own Claude account. Claude can then read your training and recovery, bring in your Hevy and Garmin data, and suggest plan changes, which you accept or decline here.",
+      "connect": "How to connect",
+      "steps": "In Claude, open Settings, then Connectors, and add a custom connector with this address. Then sign in to HevyLoad and approve. To bring in workouts, connect Hevy in Claude too, then ask Claude to update HevyLoad.",
+      "access": "Connected now",
+      "none": "Nothing is connected yet.",
+      "since": "Connected on {{date}}",
+      "failed": "HevyLoad couldn't check what is connected. Try again later.",
+      "disconnect": "Disconnect",
+      "disconnect_hint": "Claude loses access at once. What it already read stays in your Claude chats."
+    },
+    "recovery": {
+      "title": "Health",
+      "open": "See all your data",
+      "intro": "See your sleep, heart rate, energy, stress, steps and fitness over time, next to your training. It all comes from your Garmin watch.",
+      "privacy": "This is health data. It is saved to your HevyLoad account, and the app doesn't show it to anyone else. If you connect Claude, Claude can read it too.",
+      "start": "Get my Garmin data",
+      "updating": "Reading Garmin",
+      "connect": "Connect Garmin",
+      "state": {
+        "learning": "Getting to know you",
+        "usual": "Recovered as usual",
+        "watch": "One thing to watch",
+        "easier": "Take it easier today"
+      },
+      "why": {
+        "learning": "After a week of nights with your watch on, this page compares each day with what is usual for you.",
+        "usual": "Last night's numbers look normal for you, so train as planned."
+      },
+      "sign": {
+        "short_sleep": "You had a short night.",
+        "high_heart": "Your resting heart rate is higher than usual.",
+        "low_battery": "Your Body Battery stayed low."
+      },
+      "no_today": "Sync your watch, then tap Refresh. The newest day here is {{date}}.",
+      "none_today": "Nothing from last night yet",
+      "guide": "A general guide from your watch, not medical advice. Pain or illness matters more than these numbers.",
+      "usual": "Usually {{value}}",
+      "range_28": "4 weeks",
+      "range_90": "3 months",
+      "chart_one": "{{measure}} over time, {{count}} day",
+      "chart_other": "{{measure}} over time, {{count}} days",
+      "no_values": "No values in this period.",
+      "hint": {
+        "sleep": "Hours asleep, on the day you woke up. The dashed line is your average. Most adults need 7 to 9 hours, and more in hard training weeks.",
+        "resting_hr": "Lower usually means fitter or better rested. A rise of 5 or more over your usual can mean tiredness, heat, alcohol or illness.",
+        "battery": "Garmin's energy score, 0 to 100. Each bar runs from the day's lowest point to its highest. A high top means you recovered well overnight.",
+        "stress": "Garmin's average for the day, 0 to 100, from your heart rate. Lower is calmer. The dashed line is your average.",
+        "vo2max": "Garmin's estimate of your running fitness. Higher is fitter. It moves slowly, so look at months, not days.",
+        "steps": "The dashed line is your average. Today isn't counted in it until the day is over.",
+        "active_minutes": "Minutes of moderate movement, with each hard minute counted twice, as Garmin does. The dashed line is your average.",
+        "active_kcal": "Garmin's estimate of the energy you used by moving, on top of what your body uses at rest.",
+        "breaths": "Breaths per minute while asleep. It normally stays very steady."
+      },
+      "runs": "How hard your runs were",
+      "runs_hint": "Easy is heart rate zones 1 and 2, steady is zone 3, hard is zones 4 and 5. The zones come from Garmin, so check your maximum heart rate there if easy runs look hard.",
+      "easy": "Easy {{percent}}%",
+      "steady": "steady {{percent}}%",
+      "hard": "hard {{percent}}%",
+      "delete": "Delete health data",
+      "delete_hint": "This deletes every day of health data from HevyLoad for good. Your workouts stay, and so does everything in Garmin.",
+      "delete_confirm": "Delete for good",
+      "keep": "Keep it",
+      "note": {
+        "adjusted": "A new run came in, and your plan's rules changed a coming session. You can undo it in your plan.",
+        "disconnected": "Garmin isn't connected yet.",
+        "not_deleted": "The data couldn't be deleted. Try again."
+      },
+      "error": "Your health data couldn't be loaded. Check your connection and try again.",
+      "refresh": "Refresh",
+      "updated": "Updated {{time}}",
+      "advice": {
+        "usual": "Do it as planned.",
+        "learning": "Do it as planned, and go by how you feel.",
+        "watch": "Start as planned, but warm up longer. If it feels harder than it should, do less.",
+        "easier": "Make it lighter: an easy pace, fewer sets or less weight. Moving it to tomorrow is fine too."
+      },
+      "advice_rest": {
+        "usual": "Nothing planned today. Rest, or move a little if you like.",
+        "learning": "Nothing planned today. Rest, or move a little if you like.",
+        "watch": "Nothing planned today. Rest is the right call.",
+        "easier": "Nothing planned today. Rest, and try to get to bed early."
+      },
+      "numbers_hint": "Each line runs from your lowest to your highest of the last 4 weeks. The thin mark is your usual, the dot is today.",
+      "meaning": {
+        "sleep": {
+          "more": "More than usual. Extra sleep helps your muscles recover.",
+          "same": "About your usual amount.",
+          "less": "Less than usual. Hard sessions may feel harder today."
+        },
+        "resting_hr": {
+          "more": "Higher than usual. Your body may still be recovering. Heat, alcohol, stress or illness can do this too.",
+          "same": "About the same as usual, which is a good sign.",
+          "less": "Lower than usual, which normally means you are well rested."
+        },
+        "battery": {
+          "more": "Higher than usual. You started the day with plenty of energy.",
+          "same": "About the same as usual.",
+          "less": "Lower than usual. You started the day with less energy than you normally have."
+        }
+      },
+      "sync_first": "Sync your watch, then refresh.",
+      "invite": "See from your Garmin watch how rested you are, and whether to train hard or take it easier.",
+      "why_today": "Why?",
+      "less": "Show less",
+      "range_7": "7 days",
+      "from_to": "{{low}} to {{high}}",
+      "stat": {
+        "sleep": "Sleep",
+        "resting_hr": "Resting heart rate",
+        "battery": "Body Battery",
+        "stress": "Stress",
+        "vo2max": "VO2 max",
+        "steps": "Steps",
+        "active_minutes": "Active minutes",
+        "active_kcal": "Active calories",
+        "breaths": "Breaths per minute asleep"
+      },
+      "usual_night": "Usual night",
+      "patterns": "Patterns",
+      "patterns_hint_one": "Averages from all {{count}} day so far. With few days, chance plays a big part, so take these as hints.",
+      "patterns_hint_other": "Averages from all {{count}} days so far. With few days, chance plays a big part, so take these as hints.",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "after_training": "The morning after training",
+      "trained": "Trained",
+      "rested": "Didn't train",
+      "after_late": "After going to sleep late",
+      "late": "Late",
+      "not_late": "Not late",
+      "short": {
+        "sleep": "Sleep",
+        "resting_hr": "Resting heart",
+        "battery": "Body Battery"
+      },
+      "lowest": "Lowest",
+      "average": "Average",
+      "highest": "Highest",
+      "nights": "Your nights",
+      "long_night": "7 h or more",
+      "short_night": "Under 7 h",
+      "week_active": "Active this week",
+      "week_active_hint": "The last 7 days, with each hard minute counted twice. The general advice for adults is at least 150 minutes a week. Lifting often counts for little here.",
+      "effort": {
+        "easy": "Easy",
+        "steady": "Steady",
+        "hard": "Hard"
+      },
+      "usual_mark": "Your usual"
+    },
+    "year": {
+      "title": "Your year",
+      "open": "See your year",
+      "training": "Training time",
+      "lifted": "Weight lifted",
+      "ran": "Running",
+      "other": "Strength",
+      "run": "Running",
+      "streak": "in a row",
+      "best_week": "Biggest week",
+      "longest": "Longest workout",
+      "longest_run": "Longest run",
+      "weekday": "Days you train",
+      "workouts_one": "workout",
+      "workouts_other": "workouts",
+      "versus": "Against {{year}}",
+      "earlier": "Earlier year",
+      "later": "Later year"
+    },
+    "common": {
+      "explain": "About: {{title}}"
+    },
+    "look": {
+      "title": "Make it yours",
+      "row": "Colours, number style and done mark",
+      "hint": "Saved on this device, so your phone and computer can each have their own look.",
+      "surprise": "Surprise me",
+      "reset": "Back to the start",
+      "mode": "Light or dark",
+      "palette": "Background",
+      "palettes": {
+        "slate": "Slate",
+        "sand": "Sand",
+        "plum": "Plum",
+        "moss": "Moss",
+        "iron": "Iron"
+      },
+      "sessions": "Session colours",
+      "session_sets": {
+        "classic": "Classic",
+        "dusk": "Dusk",
+        "candy": "Candy",
+        "berry": "Berry"
+      },
+      "numbers": "Numbers",
+      "number_styles": {
+        "tall": "Tall",
+        "stencil": "Stencil",
+        "scoreboard": "Scoreboard",
+        "chalk": "Chalk"
+      },
+      "done": "Done mark",
+      "done_marks": {
+        "tick": "Tick",
+        "star": "Star",
+        "flame": "Flame",
+        "bolt": "Bolt",
+        "rocket": "Rocket",
+        "paw": "Paw"
+      },
+      "preview": "A sample of your look",
+      "kinds": {
+        "other": "Strength",
+        "run": "Running",
+        "mixed": "Mixed"
+      }
+    },
+    "people": {
+      "title": "People",
+      "row": "Invite someone",
+      "row_detail": "Give another person their own account",
+      "intro": "Each person has their own plan, workouts and health data. The app never shows one person's data to another.",
+      "new": "Invite someone",
+      "name": "Their name",
+      "create": "Create invite link",
+      "ready": "Invite for {{name}}",
+      "once": "Works for one account, for 7 days. Copy it now: it isn't shown again.",
+      "share": "Share",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "message": "Here is your invite to HevyLoad: {{link}}",
+      "invited": "Invites",
+      "joined": "Joined {{date}}",
+      "waiting": "Waiting, link works until {{date}}",
+      "expired": "Link has run out",
+      "cancel": "Cancel the invite for {{name}}",
+      "failed": "That didn't work. Try again in a moment.",
+      "not_allowed": "Only the person who runs HevyLoad can invite others."
+    },
+    "send": {
+      "send": "Send to Garmin",
+      "again": "Send again",
+      "ask": "Send this to your Garmin for {{date}}?",
+      "replaces": "It replaces the version you sent before.",
+      "yes": "Yes, send it",
+      "sending": "Sending to Garmin",
+      "cancel": "Cancel",
+      "sent": "In your Garmin calendar. Sync your watch to get it.",
+      "changed": "This run changed after you sent it. Garmin still has the earlier version.",
+      "outdated": "The steps don't match this run's new pace, time or distance. Ask Claude to update them before sending it to Garmin.",
+      "result": {
+        "old_left": "The earlier version couldn't be deleted. You can delete it in Garmin Connect.",
+        "disconnected": "Garmin isn't connected. Connect it in your Profile, then try again.",
+        "unavailable": "The server that connects Garmin didn't answer. Check Garmin Connect before trying again, in case it arrived.",
+        "forbidden": "Garmin isn't turned on for this account yet.",
+        "changed": "This run changed in the meantime, so nothing was sent. Reload the page and try again.",
+        "renew": "Garmin signed you out. Sign in again in your Profile.",
+        "wait": "Garmin is limiting requests. Wait a few minutes, then try again.",
+        "failed": "It couldn't be sent to Garmin. Try again in a few minutes."
+      }
+    },
+    "run": {
+      "why": "Why you do it",
+      "feel": "How it should feel",
+      "after": "Afterwards",
+      "effort": "Effort: about {{effort}} out of 10",
+      "strides": "The strides",
+      "strides_text": "Short, relaxed, quick runs to practise good form. They aren't sprints. Rest fully between them.",
+      "lighter": "A lighter week",
+      "lighter_text": "There is less to do on purpose, so your body can recover from the last weeks. Don't add more.",
+      "place": "In your training",
+      "goal": "Goal: {{goal}} in {{time}} by {{date}}",
+      "now": "Your time now: {{time}}",
+      "towards": "Working towards",
+      "next_day": "The day after",
+      "again": "Next run of this type",
+      "next_test": "Next running test",
+      "type": {
+        "easy": {
+          "name": "Easy run",
+          "why": "It builds endurance, the base for every faster run. Easy running also gets your calves and tendons used to the load.",
+          "feel": "You can talk in full sentences. If you can't, slow down.",
+          "after": "You should feel fresh, not tired. Going too fast here takes energy from your hard days."
+        },
+        "run_walk": {
+          "name": "Easy run with walks",
+          "why": "It builds endurance while the walks keep the effort low. They also give your calves and Achilles short breaks as your running time grows.",
+          "feel": "You can talk in full sentences. Take every walk, even when you feel good.",
+          "after": "You should feel you could have done more."
+        },
+        "long": {
+          "name": "Long easy run",
+          "why": "More time on your feet builds endurance, so you hold your pace better when you are tired.",
+          "feel": "You can talk in full sentences from start to finish.",
+          "after": "Your legs may feel heavy. Eat, drink and sleep well."
+        },
+        "intervals": {
+          "name": "Intervals",
+          "why": "The breaks let you run more fast minutes than you could in one go. That trains your body to use more oxygen, so 3 km pace gets easier to hold.",
+          "feel": "Hard but controlled: only a few words at a time. Run the last one as fast as the first.",
+          "after": "This is a hard day. Your legs may need a day or two before the next one."
+        },
+        "race_pace": {
+          "name": "Race-pace run",
+          "why": "You practise the exact speed you want to hold on the day, so your legs and breathing know it.",
+          "feel": "Hard but smooth. Hold the pace and don't go faster.",
+          "after": "This is a hard day. Your legs may need a day or two before the next one."
+        },
+        "test": {
+          "name": "Test run",
+          "why": "It shows how fit you are now. Use the time to set the paces of your next runs.",
+          "feel": "Start steady, get hard by the middle, and finish with nothing left.",
+          "after": "Take it easy the next day. One slow test can just be a tired day."
+        },
+        "race": {
+          "name": "Race",
+          "why": "This is where the training shows, and it teaches you to pace yourself among other people.",
+          "feel": "Hold back at the start. It should get hard only in the second half.",
+          "after": "Give your legs a few easy days."
+        },
+        "shakeout": {
+          "name": "Shakeout",
+          "why": "It keeps your legs loose before a big day. It isn't meant to make you fitter.",
+          "feel": "Very easy, and over before you feel you have trained.",
+          "after": "You should feel better than when you started."
+        }
       }
     }
   }

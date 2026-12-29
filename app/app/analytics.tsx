@@ -2,16 +2,16 @@ import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, Text, View } from "react-native";
-import { ActivityCalendar } from "../../components/activity-calendar";
-import { goalName } from "../../components/goal";
+import { Change, Radar, Spark } from "../../components/glance";
 import { LineChart } from "../../components/line-chart";
-import { Choices, Loading, MonthBars, Notice, Row, Screen, Section, ShareBars, TextLink, type, useDateText } from "../../components/ui";
+import { Board, Choices, Loading, MonthBars, Notice, Panel, Row, Screen, Section, ShareBars, TextLink, type, useDateText } from "../../components/ui";
+import { Tile, Tiles } from "../../components/year-graphs";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
 import { loadWeighIns, type WeighIn } from "../../lib/measurements";
 import { loadPlanProgress, type PlanGoal } from "../../lib/plan-goals";
 import { dotsPoints, estimateOneRepMax, getSbdLift, type SbdLift } from "../../lib/strength";
 import { supabase } from "../../lib/supabase";
-import { useThemeColor } from "../../lib/theme";
+import { NUMBERS, useThemeColor } from "../../lib/theme";
 import { dotsHistory, findRecords, loadTraining, summarizeMonths, type TrainingWorkout } from "../../lib/training";
 
 const LIFTS: SbdLift[] = ["squat", "bench", "deadlift"];
@@ -52,7 +52,6 @@ export default function Progress() {
     const dateText = useDateText();
     const [data, setData] = useState<ProgressData | null>(null);
     const [failed, setFailed] = useState(false);
-    const [lift, setLift] = useState<SbdLift>("bench");
     const [measure, setMeasure] = useState<(typeof MEASURES)[number]>("workouts");
     /** 0 is the last twelve months. */
     const [year, setYear] = useState(0);
@@ -96,6 +95,7 @@ export default function Progress() {
         }
         return {
             months,
+            sets: [...muscles.values()].reduce((sum, count) => sum + count, 0),
             best,
             weights: data.weighIns
                 .filter((item) => item.measured_on >= getLocalYYYYMMDD(first) && item.measured_on < getLocalYYYYMMDD(end))
@@ -127,69 +127,102 @@ export default function Progress() {
         records: (value: number) => t("app.progress.count_records", { count: value }),
     }[measure];
     const today = getLocalYYYYMMDD();
-    const target = data.goals.find((goal) => goal.kind === "lift_rm" && goal.target_date >= today && goal.status !== "achieved" && getSbdLift(goal.label) === lift);
+    const targetOf = (lift: SbdLift) => data.goals.find((goal) => goal.kind === "lift_rm" && goal.target_date >= today && goal.status !== "achieved" && getSbdLift(goal.label) === lift);
     const total = view.best.squat + view.best.bench + view.best.deadlift;
     const weighIn = view.weights.find((item) => item.id === weighDay) ?? view.weights[view.weights.length - 1];
     const now = dots[dots.length - 1];
     const then = dots.slice(0, -1).find((item) => item.date === dotsMonth) ?? dots[0];
     const amount = (value: number) => value.toLocaleString(i18n.language, { maximumFractionDigits: 1 });
     const change = (value: number) => Math.abs(value) < 0.05 ? "0" : `${value > 0 ? "+" : "−"}${amount(Math.abs(value))}`;
-    const comparison = dots.length > 1 ? [
-        ...LIFTS.map((value) => ({ label: t(`app.progress.${value}`), from: then.lifts[value], to: now.lifts[value] })),
-        { label: t("app.progress.sum"), from: then.total, to: now.total },
-        { label: t("app.progress.weight"), from: then.bodyweight, to: now.bodyweight },
-        { label: "DOTS", from: then.points, to: now.points },
+    const gains = dots.length > 1 ? [
+        ...LIFTS.map((value) => ({ label: t(`app.progress.${value}`), size: now.lifts[value] - then.lifts[value], better: true })),
+        { label: t("app.progress.weight"), size: now.bodyweight - then.bodyweight, better: false },
     ] : [];
     const countSets = (items: { name: string; count: number }[]) => items.map((item) => ({ ...item, label: t("app.today.sets", { count: item.count }) }));
 
     return (
-        <Screen title={t("app.nav.progress")}>
+        <Screen title={t("app.nav.progress")} wide action={<TextLink label={t("app.year.open")} onPress={() => router.push("/app/year" as any)} />}>
             <Choices
                 value={year}
                 onChange={(value) => { setYear(value); setMonth(""); }}
                 options={[{ value: 0, label: t("app.progress.last_year") }, ...view.years.map((value) => ({ value, label: String(value) }))]}
             />
 
-            <Section title={t("app.progress.lifts")}>
-                <Choices value={lift} onChange={setLift} options={LIFTS.map((value) => ({ value, label: t(`app.progress.${value}`) }))} />
-                <MonthBars months={view.months.map((item) => ({ date: item.date, value: item.lifts[lift] }))} format={(value) => value ? `${number(value, 1)} kg` : t("app.progress.not_trained")} selected={month} onSelect={setMonth} />
-                <Text style={[type.small, { color: colors.secondaryText, marginTop: 8 }]}>{t("app.progress.lifts_hint")}</Text>
-                {target ? <Text style={[type.body, { color: colors.text, marginTop: 8 }]}>{t("app.progress.next_target", { goal: goalName(target), target: target.target_text, date: dateText(target.target_date, "d MMMM") })}</Text> : null}
-            </Section>
+            <Board>
+            {total > 0 ? (
+                <Panel>
+                    <Text style={[styles.total, { color: colors.text }]}>{number(total)} kg</Text>
+                    <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.progress.total")}</Text>
+                    <View style={styles.parts} accessible={false}>
+                        {LIFTS.map((value, index) => <View key={value} style={{ flex: view.best[value], borderRadius: 6, backgroundColor: colors.tint, opacity: 1 - index * 0.28 }} />)}
+                    </View>
+                    <View style={{ flexDirection: "row", gap: 4 }}>
+                        {LIFTS.map((value) => (
+                            <View key={value} style={{ flex: view.best[value], minWidth: 0 }}>
+                                <Text style={[type.count, { color: colors.text }]}>{number(view.best[value])}</Text>
+                                <Text style={[type.small, { color: colors.secondaryText }]}>{t(`app.progress.${value}`)}</Text>
+                            </View>
+                        ))}
+                    </View>
+                </Panel>
+            ) : null}
+
+            {total > 0 && data.bodyweight ? (
+                <Tiles column="right" row>
+                    <Tile value={`${number(total / data.bodyweight, 1)}×`} label={t("app.progress.times")} />
+                    <Tile value={number(now?.points ?? dotsPoints(total, data.bodyweight, data.female))} label="DOTS" />
+                    <Tile value={number(wilks(total, data.bodyweight, !data.female))} label="Wilks" />
+                </Tiles>
+            ) : null}
+
+            <Tiles column="all">
+                {LIFTS.map((lift) => {
+                    const values = view.months.map((item) => item.lifts[lift] || null);
+                    const known = values.filter((value) => value !== null);
+                    const target = targetOf(lift);
+                    const aim = target && Number.isFinite(Number(target.target)) ? Number(target.target) : undefined;
+                    const gain = known.length > 1 ? known[known.length - 1] - known[0] : 0;
+                    return (
+                        <Tile
+                            key={lift}
+                            full
+                            value={known.length ? `${number(known[known.length - 1], 1)} kg` : "–"}
+                            label={[t(`app.progress.${lift}`), target ? t("app.progress.goal", { target: target.target_text, date: dateText(target.target_date, "d MMM") }) : null].filter(Boolean).join(", ")}
+                            corner={Math.abs(gain) >= 0.05 ? <Change up={gain > 0} good={gain > 0} text={`${amount(Math.abs(gain))} kg`} /> : undefined}
+                        >
+                            {known.length ? <Spark values={values} color={colors.tint} height={84} goal={aim} /> : null}
+                        </Tile>
+                    );
+                })}
+            </Tiles>
 
             <Section title={t("app.progress.months")}>
                 <Choices value={measure} onChange={setMeasure} options={MEASURES.map((value) => ({ value, label: t(`app.progress.${value}`) }))} />
-                <MonthBars months={view.months.map((item) => ({ date: item.date, value: item[measure] }))} format={showMeasure} selected={month} onSelect={setMonth} />
+                <MonthBars months={view.months.map((item) => ({ date: item.date, value: item[measure] }))} color={{ workouts: colors.shape, tonnes: colors.tint, runKm: colors.run, records: colors.success }[measure]} format={showMeasure} selected={month} onSelect={setMonth} />
             </Section>
 
             {now ? (
-                <Section title={t("app.progress.dots")}>
+                <Section column="right" title="DOTS" hint={t("app.progress.dots_hint")} action={gains.length ? <View style={{ marginLeft: "auto" }}><Change up={now.points >= then.points} good={now.points >= then.points} text={amount(Math.abs(now.points - then.points))} /></View> : undefined}>
                     <Text style={[type.figure, { color: colors.text }]}>{number(now.points, 1)}</Text>
-                    <Text style={[type.small, { color: colors.secondaryText }]}>{dateText(now.date, "MMMM yyyy")}</Text>
-                    {comparison.length ? (
+                    {gains.length ? (
                         <>
+                            <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.progress.since", { date: dateText(then.date, "MMMM yyyy") })}</Text>
                             <LineChart
                                 points={dots.map((item) => ({ id: item.date, date: item.date, value: item.points, record: false }))}
                                 selected={{ id: then.date, date: then.date, value: then.points, record: false }}
                                 onSelect={(point) => setDotsMonth(point.id)}
                                 label={t("app.progress.dots_chart", { count: dots.length })}
                             />
-                            <Text style={[type.small, { color: colors.secondaryText, marginBottom: 8 }]}>{t("app.progress.dots_pick")}</Text>
-                            <View style={[styles.compare, { borderTopColor: colors.border }]}>
-                                <Text style={[type.small, styles.compareName]} />
-                                {[dateText(then.date, "MMM yyyy"), dateText(now.date, "MMM yyyy"), t("app.progress.change")].map((label) => <Text key={label} style={[type.small, styles.compareValue, { color: colors.secondaryText }]}>{label}</Text>)}
+                            <View style={styles.gains}>
+                                {gains.map((item) => (
+                                    <View key={item.label} style={{ flexGrow: 1 }}>
+                                        <Text style={[type.count, { color: item.better && item.size > 0.05 ? colors.success : colors.text }]}>{change(item.size)}</Text>
+                                        <Text style={[type.small, { color: colors.secondaryText }]}>{item.label}</Text>
+                                    </View>
+                                ))}
                             </View>
-                            {comparison.map((item) => (
-                                <View key={item.label} style={[styles.compare, { borderTopColor: colors.border }]}>
-                                    <Text style={[type.small, styles.compareName, { color: colors.text }]}>{item.label}</Text>
-                                    <Text style={[type.small, styles.compareValue, { color: colors.text }]}>{amount(item.from)}</Text>
-                                    <Text style={[type.small, styles.compareValue, { color: colors.text }]}>{amount(item.to)}</Text>
-                                    <Text style={[type.small, styles.compareValue, { color: colors.text, fontWeight: "700" }]}>{change(item.to - item.from)}</Text>
-                                </View>
-                            ))}
                         </>
                     ) : null}
-                    <Text style={[type.small, { color: colors.secondaryText, marginTop: 12 }]}>{t("app.progress.dots_hint")}</Text>
                 </Section>
             ) : null}
 
@@ -205,31 +238,24 @@ export default function Progress() {
                 </Section>
             ) : null}
 
-            <Section title={t("app.progress.days")}><ActivityCalendar year={year} /></Section>
-
-            {total > 0 ? (
-                <Section title={t("app.progress.total")}>
-                    <Text style={[type.small, { color: colors.secondaryText, marginBottom: 8 }]}>{t("app.progress.total_hint")}</Text>
-                    {LIFTS.map((value) => <Row key={value} title={t(`app.progress.${value}`)} value={`${number(view.best[value])} kg`} />)}
-                    <Row title={t("app.progress.sum")} detail={data.bodyweight ? t("app.progress.ratio", { ratio: number(total / data.bodyweight, 2) }) : null} value={`${number(total)} kg`} />
-                    {data.bodyweight && !now ? <Row title="DOTS" value={number(dotsPoints(total, data.bodyweight, data.female), 1)} /> : null}
-                    {data.bodyweight ? <Row title="Wilks" value={number(wilks(total, data.bodyweight, !data.female), 1)} /> : null}
+            {view.muscles.length ? (
+                <Section column="right" title={t("app.progress.muscles")}>
+                    {view.muscles.length > 2 ? <Radar items={view.muscles.map((item) => ({ ...item, percent: Math.round((item.count / view.sets) * 100) }))} /> : <ShareBars items={countSets(view.muscles)} />}
                 </Section>
             ) : null}
-
-            {view.muscles.length ? <Section title={t("app.progress.muscles")}><ShareBars items={countSets(view.muscles)} /></Section> : null}
             {view.exercises.length ? (
                 <Section title={t("app.progress.exercises")} action={<TextLink label={t("app.today.all")} onPress={() => router.push("/app/exercises" as any)} />}>
                     {view.exercises.map((item) => <Row key={item.id} title={item.name} value={t("app.today.sets", { count: item.count })} onPress={() => router.push(`/app/exercise/${item.id}` as any)} />)}
                 </Section>
             ) : null}
-            <View style={{ marginTop: 44 }}><TextLink label={t("app.progress.all_records")} onPress={() => router.push("/app/milestones" as any)} /></View>
+            </Board>
+            <View style={{ marginTop: 24 }}><TextLink label={t("app.progress.all_records")} onPress={() => router.push("/app/milestones" as any)} /></View>
         </Screen>
     );
 }
 
 const styles = StyleSheet.create({
-    compare: { flexDirection: "row", gap: 8, borderTopWidth: 1, paddingVertical: 9 },
-    compareName: { flex: 1.3 },
-    compareValue: { flex: 1, textAlign: "right", fontVariant: ["tabular-nums"] },
+    total: { fontFamily: NUMBERS, fontSize: 68, lineHeight: 82 },
+    parts: { flexDirection: "row", gap: 4, height: 26, marginTop: 16, marginBottom: 8 },
+    gains: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 10, marginTop: 8 },
 });

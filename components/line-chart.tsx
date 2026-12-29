@@ -14,15 +14,16 @@ export interface ChartPoint {
 const HEIGHT = 230;
 const PAD = { left: 44, right: 14, top: 14, bottom: 30 };
 
-function niceStep(range: number) {
+export function niceStep(range: number) {
     const rough = Math.max(range, 1) / 4;
     const size = 10 ** Math.floor(Math.log10(rough));
     return [1, 2, 5, 10].map((times) => times * size).find((step) => step >= rough) ?? 10 * size;
 }
 
 /** Values over time. Moving or dragging across it picks the nearest day; rings mark new bests. */
-export function LineChart({ points, selected, onSelect, label }: { points: ChartPoint[]; selected: ChartPoint; onSelect: (point: ChartPoint) => void; label: string }) {
+export function LineChart({ points, color, selected, onSelect, label }: { /** Only for a strength or running measure. */ color?: string; points: ChartPoint[]; selected: ChartPoint; onSelect: (point: ChartPoint) => void; label: string }) {
     const colors = useThemeColor();
+    const ink = color ?? colors.shape;
     const dateText = useDateText();
     const [width, setWidth] = useState(0);
     const left = useRef(0);
@@ -78,9 +79,9 @@ export function LineChart({ points, selected, onSelect, label }: { points: Chart
                         <SvgText key={`label-${tick}`} x={PAD.left - 8} y={y(tick) + 4} fontSize={12} fontFamily="system-ui" fill={colors.secondaryText} textAnchor="end">{String(Math.round(tick * 10) / 10)}</SvgText>
                     ))}
                     <Line x1={x(chosen)} x2={x(chosen)} y1={PAD.top} y2={HEIGHT - PAD.bottom} stroke={colors.control} strokeWidth={1} />
-                    <Polyline points={points.map((point, index) => `${x(index)},${y(point.value)}`).join(" ")} fill="none" stroke={colors.tint} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                    {points.map((point, index) => point.record ? <Circle key={point.id} cx={x(index)} cy={y(point.value)} r={4} fill={colors.background} stroke={colors.text} strokeWidth={2} /> : null)}
-                    <Circle cx={x(chosen)} cy={y(points[chosen].value)} r={6} fill={colors.tint} stroke={colors.background} strokeWidth={2} />
+                    <Polyline points={points.map((point, index) => `${x(index)},${y(point.value)}`).join(" ")} fill="none" stroke={ink} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
+                    {points.map((point, index) => point.record ? <Circle key={point.id} cx={x(index)} cy={y(point.value)} r={4} fill={colors.surface} stroke={colors.text} strokeWidth={2} /> : null)}
+                    <Circle cx={x(chosen)} cy={y(points[chosen].value)} r={6} fill={ink} stroke={colors.background} strokeWidth={2} />
                     {dates.map((part) => (
                         <SvgText key={part} x={PAD.left + part * plot} y={HEIGHT - 8} fontSize={12} fontFamily="system-ui" fill={colors.secondaryText} textAnchor={part === 0 ? "start" : part === 1 ? "end" : "middle"}>
                             {dateText(new Date(first + span * part), years ? "MMM yyyy" : "d MMM")}

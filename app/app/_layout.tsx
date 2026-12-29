@@ -1,16 +1,19 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Stack, usePathname, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useInsets } from "../../lib/insets";
 import { useIsPhone } from "../../components/ui";
+import { useInsets } from "../../lib/insets";
 import { useThemeColor } from "../../lib/theme";
 
 const TABS = [
-    { key: "today", route: "/app/dashboard", also: [] },
-    { key: "plan", route: "/app/program-calendar", also: ["/app/plan-file"] },
-    { key: "goals", route: "/app/goals", also: [] },
-    { key: "history", route: "/app/history", also: ["/app/workout", "/app/import"] },
-    { key: "progress", route: "/app/analytics", also: ["/app/milestones", "/app/exercises", "/app/exercise"] },
+    { key: "today", icon: "home", route: "/app/dashboard", also: [] },
+    { key: "plan", icon: "calendar", route: "/app/program-calendar", also: ["/app/plan-file", "/app/session"] },
+    { key: "goals", icon: "flag", route: "/app/goals", also: [] },
+    { key: "history", icon: "time", route: "/app/history", also: ["/app/workout", "/app/import"] },
+    { key: "health", icon: "heart", route: "/app/recovery", also: [] },
+    { key: "progress", icon: "stats-chart", route: "/app/analytics", also: ["/app/milestones", "/app/exercises", "/app/exercise"] },
+    { key: "year", icon: "trophy", route: "/app/year", also: [] },
 ] as const;
 
 function TabBar({ wide }: { wide: boolean }) {
@@ -19,17 +22,20 @@ function TabBar({ wide }: { wide: boolean }) {
     const insets = useInsets();
     const colors = useThemeColor();
     const { t } = useTranslation();
+    // A phone has room for six. The year opens from Progress there.
+    const tabs = wide ? TABS : TABS.filter((tab) => tab.key !== "year");
     return (
         <View
             accessibilityRole="tablist"
             style={[
-                styles.bar,
-                { backgroundColor: colors.background, borderColor: colors.border },
-                wide ? { borderBottomWidth: 1, paddingTop: insets.top, justifyContent: "center" } : { borderTopWidth: 1, paddingBottom: insets.bottom },
+                { backgroundColor: colors.surface, borderColor: colors.border },
+                wide ? [styles.rail, { paddingTop: insets.top + 20 }] : [styles.bar, { paddingBottom: insets.bottom }],
             ]}
         >
-            {TABS.map((tab) => {
-                const active = [tab.route, ...tab.also].some((route) => pathname === route || pathname.startsWith(`${route}/`));
+            {tabs.map((tab) => {
+                const routes: string[] = [tab.route, ...tab.also, ...(!wide && tab.key === "progress" ? ["/app/year"] : [])];
+                const active = routes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
+                const color = active ? colors.text : colors.secondaryText;
                 return (
                     <Pressable
                         key={tab.key}
@@ -38,8 +44,10 @@ function TabBar({ wide }: { wide: boolean }) {
                         onPress={() => { if (pathname !== tab.route) router.replace(tab.route as any); }}
                         style={[styles.tab, wide ? styles.tabWide : styles.tabNarrow]}
                     >
-                        <Text numberOfLines={1} style={[styles.label, { color: active ? colors.text : colors.secondaryText, fontWeight: active ? "800" : "600" }]}>{t(`app.nav.${tab.key}`)}</Text>
-                        <View style={[styles.marker, { backgroundColor: active ? colors.tint : "transparent" }]} />
+                        <View style={[styles.icon, active && { backgroundColor: colors.shape }]}>
+                            <Ionicons name={active ? tab.icon : `${tab.icon}-outline`} size={20} color={active ? colors.background : color} />
+                        </View>
+                        <Text numberOfLines={1} style={[styles.label, { color, fontWeight: active ? "700" : "400" }]}>{t(`app.nav.${tab.key}`)}</Text>
                     </Pressable>
                 );
             })}
@@ -49,11 +57,10 @@ function TabBar({ wide }: { wide: boolean }) {
 
 export default function AppLayout() {
     const wide = !useIsPhone();
-    const colors = useThemeColor();
     return (
-        <View style={{ flex: 1, backgroundColor: colors.background }}>
+        <View style={{ flex: 1, flexDirection: wide ? "row" : "column" }}>
             {wide ? <TabBar wide /> : null}
-            <View style={{ flex: 1 }}>
+            <View style={{ flex: 1, minWidth: 0 }}>
                 <Stack screenOptions={{ headerShown: false }} />
             </View>
             {wide ? null : <TabBar wide={false} />}
@@ -62,10 +69,11 @@ export default function AppLayout() {
 }
 
 const styles = StyleSheet.create({
-    bar: { flexDirection: "row" },
-    tab: { minHeight: 56, alignItems: "center", justifyContent: "center", gap: 6 },
-    tabNarrow: { flex: 1, minHeight: 48, gap: 4 },
-    tabWide: { paddingHorizontal: 20 },
-    label: { fontSize: 14 },
-    marker: { width: 20, height: 4, borderRadius: 1.5, transform: [{ skewX: "-18deg" }] },
+    bar: { flexDirection: "row", borderTopWidth: 1, paddingHorizontal: 4 },
+    rail: { width: 96, borderRightWidth: 1, gap: 6 },
+    tab: { alignItems: "center", justifyContent: "center", gap: 3 },
+    tabNarrow: { flex: 1, minWidth: 0, minHeight: 58 },
+    tabWide: { minHeight: 64 },
+    icon: { width: 44, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
+    label: { fontSize: 12, letterSpacing: -0.2 },
 });

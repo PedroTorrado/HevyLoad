@@ -783,6 +783,6 @@ export default function Import() {
 
 const styles = StyleSheet.create({
     actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
-    input: { minHeight: 140, borderWidth: 1, borderRadius: 8, padding: 12, marginTop: 14, fontSize: 16, textAlignVertical: "top" },
+    input: { minHeight: 140, borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 14, fontSize: 16, textAlignVertical: "top" },
     progress: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44, marginTop: 14 },
 });

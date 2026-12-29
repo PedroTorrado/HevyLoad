@@ -1,3 +1,4 @@
+import type { RunSteps } from "../cloudflare/run-steps.mjs";
 import { getLocalYYYYMMDD } from "./date-utils";
 
 export type CalendarMode = "running" | "weight_training" | "combined" | "other";
@@ -18,6 +19,10 @@ export interface CalendarSessionDetails {
         rpe?: number;
     }[];
     notes?: string;
+    /** A run's structured steps, for the watch. */
+    run_steps?: RunSteps;
+    /** The pace, distance and time the steps were written for. The database fills it in. */
+    run_steps_for?: Record<string, unknown>;
 }
 
 export interface ImportedCalendarSession {

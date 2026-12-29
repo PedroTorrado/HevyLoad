@@ -1,14 +1,16 @@
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Image, Platform, View } from "react-native";
 import { AuthPage } from "../../components/auth-page";
 import { Form } from "../../components/form";
-import { Button, Field } from "../../components/ui";
+import { Button, Field, Loading } from "../../components/ui";
 import { useTranslation } from "react-i18next";
+import { join } from "../../lib/invites";
 import { supabase } from "../../lib/supabase";
 import { formatDateInput, isValidEmail, validateDob, validateFullName, validatePassword } from "../../lib/validation";
 
+/** Only opens with an invite link, /auth/signup#invite=<code>. See app/app/people.tsx. */
 export default function SignUp() {
     const router = useRouter();
     const { t } = useTranslation();
@@ -19,6 +21,16 @@ export default function SignUp() {
     const [avatar, setAvatar] = useState<string | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [code, setCode] = useState("");
+    const [invite, setInvite] = useState<"checking" | "ok" | "invite" | "failed">("checking");
+
+    useEffect(() => {
+        // The router can add the rest of the address after the code, so only the code itself is taken.
+        const given = typeof window === "undefined" ? null : window.location?.hash?.match(/invite=([0-9a-f]{40})/)?.[1];
+        if (!given) return setInvite("invite");
+        setCode(given);
+        join({ code: given }).then((refusal) => setInvite(!refusal ? "ok" : refusal === "invite" ? "invite" : "failed"));
+    }, []);
 
     async function pickFromGallery() {
         const result = await ImagePicker.launchImageLibraryAsync({
@@ -78,20 +90,17 @@ export default function SignUp() {
 
         setLoading(true);
 
-        const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    full_name: fullName,
-                    date_of_birth: dob,
-                },
-            },
-        });
-
-        if (error) {
-            setError(error.message);
+        const refusal = await join({ code, email: email.trim(), password, name: fullName.trim(), birth: dob });
+        if (refusal) {
+            setError(t(`auth.signup.refused_${refusal}`));
             setLoading(false);
+            return;
+        }
+
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+        if (error) {
+            setLoading(false);
+            router.replace("/auth/signin"); // The account exists now, so the link can't be used again.
             return;
         }
 
@@ -106,8 +115,11 @@ export default function SignUp() {
         router.replace("/app/dashboard");
     }
 
+    const footer = { text: t("auth.signup.footer"), label: t("auth.signup.footerAction"), route: "/auth/signin" };
+    if (invite === "checking") return <AuthPage title={t("auth.signup.title")} text={t("auth.signup.checking")}><Loading /></AuthPage>;
+    if (invite !== "ok") return <AuthPage title={t(`auth.signup.${invite}_title`)} text={t(`auth.signup.${invite}_text`)} footer={footer} />;
     return (
-        <AuthPage title={t("auth.signup.title")} text={t("auth.signup.subtitle")} error={error} footer={{ text: t("auth.signup.footer"), label: t("auth.signup.footerAction"), route: "/auth/signin" }}>
+        <AuthPage title={t("auth.signup.title")} text={t("auth.signup.subtitle")} error={error} footer={footer}>
             <Form onSubmit={handleSignUp}>
                 {(submit) => (
                     <>

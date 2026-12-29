@@ -1,12 +1,15 @@
 // Lets each person connect their own Garmin from the app. Only accounts listed for store.js may use it.
 //   GET    /api/garmin        { status: "connected" | "code" | "disconnected", daily }   daily: runs come in by themselves
 //   POST   /api/garmin/login  { email, password }   POST /api/garmin/code { code }
+//   POST   /api/garmin/sync  { days, timezone }     saves recent runs and daily health to that person's account
+//   POST   /api/garmin/workout { session_id, confirm }   puts a planned run in that person's Garmin calendar, see send.js
 //   DELETE /api/garmin        forgets that person's login token
 // The password is handed to garmin.py through its input, never stored, logged or put on a command line.
 const { spawn } = require("child_process"), readline = require("readline");
-const store = require("./store");
+const readGarmin = require("./read"), sendWorkout = require("./send"), store = require("./store");
 
 const attempts = new Map(); // Sign-ins in progress, by account: Garmin may ask for a code before one finishes.
+const updates = new Map(); // Updates in progress, by account.
 const daily = process.env.HEVYLOAD_GARMIN_DAILY === "1"; // set where sync.js runs every day
 
 async function whoIs(request) {
@@ -27,6 +30,32 @@ async function readJson(request) {
         if (text.length > 4096) throw new Error("too long");
     }
     return JSON.parse(text);
+}
+
+/** Runs a database function with the person's own sign-in, so it can only reach their data. */
+async function database(bearer, name, values) {
+    const response = await fetch(`${store.settings.EXPO_PUBLIC_SUPABASE_URL}/rest/v1/rpc/${name}`, {
+        method: "POST",
+        headers: { Authorization: bearer, apikey: store.settings.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+        signal: AbortSignal.timeout(30000),
+    });
+    if (!response.ok) throw new Error(`${name} answered ${response.status}`);
+    return response.json();
+}
+
+async function update(user, bearer, days, zone) {
+    try {
+        const found = await readGarmin(user, days);
+        if (!found) return { status: "disconnected" };
+        const saved = await database(bearer, "garmin_save", { p_days: found.days, p_runs: found.runs });
+        // A new run can complete a planned session. The runs are safe even if this fails, and the next update tries again.
+        const plan = saved.runs_added ? await database(bearer, "plan_process_workouts", { p_user_id: user, p_timezone: zone }).catch(() => null) : null;
+        return { status: "updated", ...saved, matched: plan?.matched ?? [], adjustments: plan?.adjustments ?? [] };
+    } catch (error) {
+        if (!error.reason) console.error("garmin update:", error.message); // our own messages, which hold nothing private
+        return { status: "error", reason: error.reason ?? "failed" };
+    }
 }
 
 function begin(user) {
@@ -83,6 +112,20 @@ async function answer(request, user) {
         cancel(user);
         store.remove(user);
         return [200, { status: "disconnected", daily }];
+    }
+    if (route === "POST /api/garmin/sync") {
+        let asked;
+        try { asked = await readJson(request); } catch { return [400, { status: "error", reason: "failed" }]; }
+        const { days, timezone } = asked ?? {};
+        if (!Number.isInteger(days) || days < 1 || days > 90 || typeof timezone !== "string" || !/^[\w+/-]{1,60}$/.test(timezone)) return [400, { status: "error", reason: "failed" }];
+        // Asking again while one is running waits for that one, so Garmin sees no burst.
+        if (!updates.has(user)) updates.set(user, update(user, request.headers.authorization, days, timezone).finally(() => updates.delete(user)));
+        return [200, await updates.get(user)];
+    }
+    if (route === "POST /api/garmin/workout") {
+        let asked;
+        try { asked = await readJson(request); } catch { return [400, { status: "error", reason: "failed" }]; }
+        return [200, await sendWorkout(user, request.headers.authorization, asked ?? {})];
     }
     if (route !== "POST /api/garmin/login" && route !== "POST /api/garmin/code") return [404, { status: "error", reason: "failed" }];
     let body;

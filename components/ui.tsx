@@ -2,14 +2,14 @@ import { Ionicons } from "@expo/vector-icons";
 import { format, parseISO } from "date-fns";
 import { enUS, pt as ptLocale } from "date-fns/locale";
 import { useRouter } from "expo-router";
-import type { ComponentProps, ReactNode } from "react";
+import { Children, isValidElement, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useInsets } from "../lib/insets";
 import { formatSeconds } from "../lib/plan-goals";
 import { BAR_WEIGHT_KG, platesPerSide } from "../lib/plates";
 import { usePreferences } from "../lib/preferences";
-import { useThemeColor } from "../lib/theme";
+import { NUMBERS, useThemeColor } from "../lib/theme";
 
 /** Formats an ISO date (yyyy-MM-dd or full timestamp) in the app's language. */
 export function useDateText() {
@@ -21,15 +21,24 @@ export function useDateText() {
 /** Phones get tighter spacing, and the menu at the bottom, within reach of the thumb. */
 export const useIsPhone = () => useWindowDimensions().width < 768;
 
-/** Page frame: a large title that scrolls with the content. Tab pages leave out `back`. */
-export function Screen({ title, back = false, action, children }: { title: string; back?: boolean; action?: ReactNode; children: ReactNode }) {
+/** Where a panel goes when there is room for two columns. "all" takes the full width. */
+type Column = "left" | "right" | "all";
+
+/** Room for two columns of panels next to the menu. */
+export const useIsWide = () => useWindowDimensions().width >= 1100;
+
+/**
+ * Page frame: a large title that scrolls with the content. Tab pages leave out `back`.
+ * `headline` replaces the title with what the page says right now: the main point, then a quieter second sentence.
+ */
+export function Screen({ title, headline, wide = false, back = false, action, children }: { title: string; headline?: [string, string]; wide?: boolean; back?: boolean; action?: ReactNode; children: ReactNode }) {
     const router = useRouter();
     const insets = useInsets();
     const colors = useThemeColor();
     const { t } = useTranslation();
     const phone = useIsPhone();
     return (
-        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={[styles.screen, { paddingTop: insets.top + (phone ? 12 : 24) }]}>
+        <ScrollView keyboardShouldPersistTaps="handled" style={{ flex: 1 }} contentContainerStyle={[styles.screen, phone && styles.screenPhone, wide && styles.screenWide, { paddingTop: insets.top + (phone ? 12 : 24) }]}>
             <View style={styles.titleRow}>
                 {back ? (
                     <Pressable
@@ -41,7 +50,10 @@ export function Screen({ title, back = false, action, children }: { title: strin
                         <Ionicons name="chevron-back" size={26} color={colors.text} />
                     </Pressable>
                 ) : null}
-                <Text accessibilityRole="header" style={[styles.title, phone && styles.titlePhone, { color: colors.text }]}>{title}</Text>
+                <Text accessibilityRole="header" style={[styles.title, phone && styles.titlePhone, { color: colors.text }]}>
+                    {headline ? headline[0] : title}
+                    {headline?.[1] ? <Text style={{ color: colors.secondaryText, fontWeight: "400" }}> {headline[1]}</Text> : null}
+                </Text>
                 {action}
             </View>
             {children}
@@ -49,16 +61,66 @@ export function Screen({ title, back = false, action, children }: { title: strin
     );
 }
 
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+/** Panels in two columns on a computer, in their own order on anything narrower. Its children are Panels and Sections. */
+export function Board({ children }: { children: ReactNode }) {
+    const wide = useIsWide();
+    const panels = Children.toArray(children).filter(isValidElement) as ReactElement<{ column?: Column }>[];
+    if (!wide) return <>{panels}</>;
+    const bands: ReactElement<{ column?: Column }>[][] = [];
+    for (const panel of panels) {
+        const last = bands[bands.length - 1];
+        if (panel.props.column === "all" || !last || last[0].props.column === "all") bands.push([panel]);
+        else last.push(panel);
+    }
+    return bands.map((band) => band[0].props.column === "all" ? band[0] : (
+        <View key={`band-${band[0].key}`} style={styles.band}>
+            <View style={styles.column}>{band.filter((panel) => panel.props.column !== "right")}</View>
+            <View style={styles.column}>{band.filter((panel) => panel.props.column === "right")}</View>
+        </View>
+    ));
+}
+
+/** A part of the page under a strong line. `boxed` puts it in a box, for what the lifter is meant to act on. */
+export function Panel({ boxed = false, children }: { column?: Column; boxed?: boolean; children: ReactNode }) {
     const colors = useThemeColor();
     const phone = useIsPhone();
+    return <View style={boxed ? [styles.box, phone && styles.boxPhone, { backgroundColor: colors.surface, borderColor: colors.border }] : [styles.panel, { borderTopColor: colors.rule }]}>{children}</View>;
+}
+
+export function Section({ title, action, hint, boxed, children }: { title: string; boxed?: boolean; action?: ReactNode; /** Explanation, shown after a tap on the information button. */ hint?: string; column?: Column; children: ReactNode }) {
+    const { t } = useTranslation();
+    const colors = useThemeColor();
+    const [explained, setExplained] = useState(false);
     return (
-        <View style={[styles.section, phone && styles.sectionPhone]}>
+        <Panel boxed={boxed}>
             <View style={styles.sectionHead}>
                 <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
                 {action}
+                {hint ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t("app.common.explain", { title })} accessibilityState={{ expanded: explained }} onPress={() => setExplained(!explained)} style={[styles.explain, { marginLeft: action ? 0 : "auto" }]}>
+                        <Ionicons name={explained ? "information-circle" : "information-circle-outline"} size={21} color={colors.secondaryText} />
+                    </Pressable>
+                ) : null}
             </View>
+            {hint && explained ? <Text style={[type.small, { color: colors.secondaryText, marginBottom: 12 }]}>{hint}</Text> : null}
             {children}
+        </Panel>
+    );
+}
+
+/** Figures side by side, each with what it counts. */
+export function Figures({ items, small = false }: { items: { label: string; value: string; detail?: string }[]; small?: boolean }) {
+    const colors = useThemeColor();
+    const phone = useIsPhone();
+    return (
+        <View style={styles.figures}>
+            {items.map((item) => (
+                <View key={item.label} style={{ flexGrow: 1, flexBasis: small ? 0 : phone ? "44%" : 150 }}>
+                    <Text style={[small ? type.count : type.figure, { color: colors.text }]}>{item.value}</Text>
+                    <Text style={[type.small, small ? { color: colors.secondaryText } : { color: colors.text, fontWeight: "600" }]}>{item.label}</Text>
+                    {item.detail ? <Text style={[type.small, { color: colors.secondaryText }]}>{item.detail}</Text> : null}
+                </View>
+            ))}
         </View>
     );
 }
@@ -86,18 +148,18 @@ export function TextLink({ label, onPress }: { label: string; onPress: () => voi
     const colors = useThemeColor();
     return (
         <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
-            <Text style={[styles.linkText, { color: colors.tint }]}>{label}</Text>
+            <Text style={[styles.linkText, { color: colors.text }]}>{label}</Text>
         </Pressable>
     );
 }
 
 /** Three small marks: upright plates for strength, leaning strides for runs, one of each for mixed work. */
-export function SessionGlyph({ mode, color }: { mode: string; color: string }) {
+export function SessionGlyph({ mode, color, scale = 1 }: { mode: string; color: string; scale?: number }) {
     const lean = (index: number) => mode === "running" || (mode !== "weight_training" && index === 2);
     return (
-        <View style={styles.glyph} accessible={false}>
+        <View style={[styles.glyph, { width: 19 * scale, height: 20 * scale, gap: 2 * scale }]} accessible={false}>
             {[18, 14, 9].map((height, index) => (
-                <View key={height} style={{ width: 5, height: lean(index) ? 14 : height, borderRadius: 1.5, backgroundColor: color, transform: lean(index) ? [{ skewX: "-18deg" }] : [] }} />
+                <View key={height} style={{ width: 5 * scale, height: (lean(index) ? 14 : height) * scale, borderRadius: 1.5, backgroundColor: color, transform: lean(index) ? [{ skewX: "-18deg" }] : [] }} />
             ))}
         </View>
     );
@@ -136,7 +198,7 @@ export function KilometreBlocks({ distance, seconds }: { distance: number; secon
     return (
         <View>
             <View style={styles.blocks} accessible={false}>
-                {blocks.map((size, index) => <View key={index} style={[styles.block, { flex: size, backgroundColor: colors.tint }]} />)}
+                {blocks.map((size, index) => <View key={index} style={[styles.block, { flex: size, backgroundColor: colors.run }]} />)}
             </View>
             {seconds ? <Text style={[styles.caption, { color: colors.secondaryText }]}>{t("app.goals.pace_each_km", { pace: formatSeconds(seconds / distance) })}</Text> : null}
         </View>
@@ -151,13 +213,13 @@ export function WeekStrip({ weeks, current, tall, selected, onSelect }: { weeks:
         <View style={styles.weeks}>
             {Array.from({ length: weeks }, (_, index) => {
                 const week = index + 1;
-                const color = week === current ? colors.tint : week < current ? colors.text : colors.secondaryText;
+                const color = week <= current ? colors.shape : colors.control;
                 const bar = <View style={{ width: "100%", height: tall.has(week) ? 36 : 16, borderRadius: 2, backgroundColor: color, opacity: week > current && week !== selected ? 0.45 : 1 }} />;
                 if (!onSelect) return <View key={week} style={styles.week}>{bar}</View>;
                 return (
                     <Pressable key={week} accessibilityRole="button" accessibilityLabel={t("app.goals.week_of", { week, weeks })} accessibilityState={{ selected: week === selected }} onPress={() => onSelect(week)} style={styles.week}>
                         {bar}
-                        <View style={{ height: 3, marginTop: 5, borderRadius: 2, backgroundColor: week === selected ? colors.text : "transparent" }} />
+                        <View style={{ height: 3, marginTop: 5, borderRadius: 2, backgroundColor: week === selected ? colors.shape : "transparent" }} />
                     </Pressable>
                 );
             })}
@@ -167,7 +229,7 @@ export function WeekStrip({ weeks, current, tall, selected, onSelect }: { weeks:
 
 export function Loading() {
     const colors = useThemeColor();
-    return <ActivityIndicator size="large" color={colors.tint} style={{ marginTop: 80 }} />;
+    return <ActivityIndicator size="large" color={colors.secondaryText} style={{ marginTop: 80 }} />;
 }
 
 /** A sentence for an empty or failed state, with what to do next. */
@@ -190,17 +252,16 @@ export function IconButton({ icon, label, onPress, disabled = false }: { icon: C
     );
 }
 
-/** One choice out of a few. The chosen one is underlined, like the tab bar. */
+/** One choice out of a few. */
 export function Choices<T extends string | number>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
     const colors = useThemeColor();
     return (
-        <View accessibilityRole="radiogroup" style={styles.choices}>
+        <View accessibilityRole="radiogroup" style={[styles.choices, { backgroundColor: colors.secondary }]}>
             {options.map((option) => {
                 const chosen = option.value === value;
                 return (
-                    <Pressable key={option.value} accessibilityRole="radio" accessibilityState={{ checked: chosen }} onPress={() => onChange(option.value)} style={styles.choice}>
-                        <Text style={{ fontSize: 15, fontWeight: chosen ? "800" : "500", color: chosen ? colors.text : colors.secondaryText }}>{option.label}</Text>
-                        <View style={{ height: 3, marginTop: 4, borderRadius: 2, backgroundColor: chosen ? colors.tint : "transparent" }} />
+                    <Pressable key={option.value} accessibilityRole="radio" aria-checked={chosen} onPress={() => onChange(option.value)} style={[styles.choice, chosen && { backgroundColor: colors.surface }]}>
+                        <Text style={{ fontSize: 14, fontWeight: "600", color: chosen ? colors.text : colors.secondaryText }}>{option.label}</Text>
                     </Pressable>
                 );
             })}
@@ -235,7 +296,7 @@ export function Row({ title, detail, value, valueDetail, leading, onPress }: { t
             </View>
             {value ? (
                 <View style={{ alignItems: "flex-end" }}>
-                    <Text style={[type.strong, { color: colors.text, fontVariant: ["tabular-nums"] }]}>{value}</Text>
+                    <Text style={[/\d/.test(value) ? type.count : type.strong, { color: colors.text }]}>{value}</Text>
                     {valueDetail ? <Text style={[type.small, { color: colors.secondaryText }]}>{valueDetail}</Text> : null}
                 </View>
             ) : null}
@@ -263,7 +324,7 @@ export function ShareBars({ items }: { items: { name: string; count: number; lab
 }
 
 /** One bar per month. The chosen month is read out above the bars. */
-export function MonthBars({ months, format: show, selected, onSelect }: { months: { date: string; value: number }[]; format: (value: number) => string; selected: string; onSelect: (date: string) => void }) {
+export function MonthBars({ months, color, format: show, selected, onSelect }: { color: string; months: { date: string; value: number }[]; format: (value: number) => string; selected: string; onSelect: (date: string) => void }) {
     const colors = useThemeColor();
     const dateText = useDateText();
     const most = Math.max(...months.map((month) => month.value), 1);
@@ -284,7 +345,7 @@ export function MonthBars({ months, format: show, selected, onSelect }: { months
                         onHoverIn={() => onSelect(month.date)}
                         style={styles.month}
                     >
-                        <View style={{ width: "100%", maxWidth: 24, height: month.value > 0 ? Math.max(3, (month.value / most) * 130) : 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: colors.tint, opacity: month === chosen ? 1 : 0.45 }} />
+                        <View style={{ width: "100%", maxWidth: 24, height: month.value > 0 ? Math.max(3, (month.value / most) * 130) : 0, borderTopLeftRadius: 4, borderTopRightRadius: 4, backgroundColor: color, opacity: month === chosen ? 1 : 0.45 }} />
                     </Pressable>
                 ))}
             </View>
@@ -296,30 +357,41 @@ export function MonthBars({ months, format: show, selected, onSelect }: { months
 }
 
 export const type = StyleSheet.create({
-    display: { fontSize: 34, lineHeight: 38, fontWeight: "900", letterSpacing: -0.8 },
-    heading: { fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.3 },
-    figure: { fontSize: 28, lineHeight: 34, fontWeight: "900", letterSpacing: -0.6, fontVariant: ["tabular-nums"] },
-    strong: { fontSize: 16, lineHeight: 22, fontWeight: "700" },
+    display: { fontSize: 34, lineHeight: 40, fontWeight: "700", letterSpacing: -1 },
+    heading: { fontSize: 19, lineHeight: 25, fontWeight: "700", letterSpacing: -0.3 },
+    figure: { fontFamily: NUMBERS, fontSize: 38, lineHeight: 46, fontVariant: ["tabular-nums"] },
+    count: { fontFamily: NUMBERS, fontSize: 24, lineHeight: 28, fontVariant: ["tabular-nums"] },
+    strong: { fontSize: 16, lineHeight: 22, fontWeight: "600" },
     body: { fontSize: 16, lineHeight: 23 },
     small: { fontSize: 14, lineHeight: 20 },
 });
 
+/** Between parts of the page, from top to bottom. */
+export const GAP = 30;
+
 const styles = StyleSheet.create({
-    screen: { width: "100%", maxWidth: 728, alignSelf: "center", paddingHorizontal: 24, paddingBottom: 56 },
+    screen: { width: "100%", maxWidth: 776, alignSelf: "center", paddingHorizontal: 24, paddingBottom: 56 },
+    screenPhone: { paddingHorizontal: 18, paddingBottom: 28 },
+    screenWide: { maxWidth: 1280 },
+    band: { flexDirection: "row", gap: 44 },
+    column: { flex: 1, minWidth: 0 },
+    panel: { marginTop: GAP, paddingTop: 14, borderTopWidth: 2 },
+    box: { marginTop: GAP, padding: 22, borderRadius: 14, borderWidth: 1 },
+    boxPhone: { padding: 16 },
+    explain: { width: 44, height: 44, marginVertical: -10, marginRight: -12, alignSelf: "center", alignItems: "center", justifyContent: "center" },
+    figures: { flexDirection: "row", flexWrap: "wrap", columnGap: 20, rowGap: 20 },
     back: { width: 44, height: 44, marginLeft: -10, marginRight: -24, justifyContent: "center" },
-    titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16 },
-    title: { flex: 1, fontSize: 34, lineHeight: 40, fontWeight: "900", letterSpacing: -0.8 },
-    titlePhone: { fontSize: 28, lineHeight: 34 },
-    section: { marginTop: 44 },
-    sectionPhone: { marginTop: 32 },
+    titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 16, marginBottom: 6 },
+    title: { flex: 1, fontSize: 36, lineHeight: 43, fontWeight: "700", letterSpacing: -1.1 },
+    titlePhone: { fontSize: 27, lineHeight: 33, letterSpacing: -0.7 },
     sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginBottom: 8 },
-    sectionTitle: { flexShrink: 1, fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.3 },
-    button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 18, borderRadius: 8, borderWidth: 1 },
-    buttonText: { fontSize: 15, fontWeight: "700", textAlign: "center" },
+    sectionTitle: { flexShrink: 1, fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.3 },
+    button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: 22, borderWidth: 1 },
+    buttonText: { fontSize: 15, fontWeight: "600", textAlign: "center" },
     link: { minHeight: 32, justifyContent: "center" },
-    linkText: { fontSize: 15, fontWeight: "700" },
+    linkText: { fontSize: 15, fontWeight: "600", textDecorationLine: "underline" },
     caption: { fontSize: 14, lineHeight: 20, marginTop: 10 },
-    glyph: { width: 24, height: 22, flexDirection: "row", alignItems: "center", gap: 2 },
+    glyph: { flexDirection: "row", alignItems: "center" },
     bar: { flexDirection: "row", alignItems: "center", height: 72, marginTop: 10, gap: 2 },
     barShaft: { flex: 1, height: 5, borderTopLeftRadius: 3, borderBottomLeftRadius: 3 },
     barCollar: { width: 6, height: 20, borderRadius: 2 },
@@ -329,9 +401,9 @@ const styles = StyleSheet.create({
     block: { height: 14, borderRadius: 3, transform: [{ skewX: "-18deg" }] },
     weeks: { flexDirection: "row", alignItems: "flex-end", gap: 3, minHeight: 44, marginTop: 20 },
     iconButton: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
-    choices: { flexDirection: "row", flexWrap: "wrap", columnGap: 22, marginTop: 4 },
-    choice: { minHeight: 44, justifyContent: "center" },
-    field: { minHeight: 48, borderWidth: 1, borderRadius: 8, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16 },
+    choices: { flexDirection: "row", flexWrap: "wrap", alignSelf: "flex-start", gap: 2, marginTop: 4, padding: 3, borderRadius: 22 },
+    choice: { minHeight: 38, justifyContent: "center", paddingHorizontal: 14, borderRadius: 19 },
+    field: { minHeight: 48, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10, fontSize: 16 },
     row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 56, borderTopWidth: 1, paddingVertical: 12 },
     months: { flexDirection: "row", gap: 4, height: 140, marginTop: 12, borderBottomWidth: 1 },
     month: { flex: 1, alignItems: "center", justifyContent: "flex-end" },

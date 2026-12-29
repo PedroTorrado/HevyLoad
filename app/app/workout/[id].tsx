@@ -185,7 +185,7 @@ export default function WorkoutDetails() {
                         <Text style={[type.figure, { color: colors.text }]}>{seconds ? formatSeconds(seconds) : ""}</Text>
                     </View>
                     <KilometreBlocks distance={distance} seconds={seconds} />
-                    {(workout.route_data?.length ?? 0) > 1 ? <RouteMap route={workout.route_data!} color={colors.tint} /> : null}
+                    {(workout.route_data?.length ?? 0) > 1 ? <RouteMap route={workout.route_data!} color={colors.run} /> : null}
                     <View style={{ marginTop: 20 }}>
                         {activity?.averageHeartRate ? <Row title={t("app.workout.average_heart")} value={`${Math.round(activity.averageHeartRate)} bpm`} /> : null}
                         {activity?.maxHeartRate ? <Row title={t("app.workout.max_heart")} value={`${Math.round(activity.maxHeartRate)} bpm`} /> : null}

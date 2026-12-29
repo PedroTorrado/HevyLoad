@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getLocalYYYYMMDD } from "../lib/date-utils";
 import { supabase } from "../lib/supabase";
-import { useTheme, useThemeColor } from "../lib/theme";
+import { useThemeColor } from "../lib/theme";
 import { isRunName, withoutRepeatedRuns } from "../lib/training";
-import { Choices, Row, useDateText } from "./ui";
+import { Row, useDateText } from "./ui";
 
 const TREADMILL_WORDS = ["treadmill", "passadeira", "cinta"];
 const mentions = (value: string | null | undefined, words: string[]) => words.some((word) => (value ?? "").toLowerCase().includes(word));
@@ -18,8 +18,6 @@ type WorkoutCalendarProps = {
     lessLabel: string;
     moreLabel: string;
     weekdayLabels: [string, string, string];
-    volumeLabel: string;
-    timeLabel: string;
     /** 0 is the last twelve months. */
     year: number;
 };
@@ -31,16 +29,12 @@ function WorkoutCalendar({
     lessLabel,
     moreLabel,
     weekdayLabels,
-    volumeLabel,
-    timeLabel,
     year,
 }: WorkoutCalendarProps) {
     const { t } = useTranslation();
-    const { isDark } = useTheme();
     const dateText = useDateText();
-    const runColor = isDark ? "#E0488B" : "#C2185B";
+    const runColor = colors.run;
     const activityMatrixRef = useRef<ScrollView>(null);
-    const [metric, setMetric] = useState<"volume" | "duration">("volume");
     const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
     const workoutTotals = new Map<string, number>();
     const workoutsByDate = new Map<string, { id: string; start_time: string; title?: string | null; isRun?: boolean }[]>();
@@ -54,8 +48,7 @@ function WorkoutCalendar({
                 seconds: prev.seconds + (workout.runSeconds || workout.durationMinutes * 60),
             });
         } else {
-            const value = metric === "volume" ? workout.volume : workout.durationMinutes;
-            workoutTotals.set(date, (workoutTotals.get(date) || 0) + value);
+            workoutTotals.set(date, (workoutTotals.get(date) || 0) + workout.volume);
             // Running inside a strength session: count only the run sets themselves.
             if ((workout.runKm || 0) > 0 || (workout.runSeconds || 0) > 0) {
                 const prev = runTotals.get(date) || { km: 0, seconds: 0 };
@@ -161,18 +154,6 @@ function WorkoutCalendar({
     return (
         <View>
             <View style={[styles.activityCard]}>
-                <Choices value={metric} onChange={setMetric} options={[{ value: "volume", label: volumeLabel }, { value: "duration", label: timeLabel }]} />
-                <View style={styles.activitySelection}>
-                    {selectedDay && selectedWorkout ? (
-                        <Row
-                            title={workoutsByDate.get(selectedDay.key)!.map((workout) => workout.title || t("app.history.default_title")).join(" + ")}
-                            detail={dateText(selectedDay.date, "EEEE d MMMM yyyy")}
-                            value={selectedDay.value > 0 ? `${Math.round(selectedDay.value)} ${metric === "volume" ? "kg" : "min"}` : selectedDay.runKm > 0 ? `${selectedDay.runKm.toFixed(1)} km` : `${selectedDay.runMinutes} min`}
-                            valueDetail={selectedDay.pace ? formatPace(selectedDay.pace) : undefined}
-                            onPress={() => onWorkoutPress(selectedWorkout.id)}
-                        />
-                    ) : <Text style={[styles.activityHint, { color: colors.secondaryText }]}>{t("app.progress.pick_day")}</Text>}
-                </View>
                 <View style={styles.activityGrid}>
                     <View style={styles.activityDayLabels}>
                         <View style={styles.activityMonthSpacer} />
@@ -214,7 +195,7 @@ function WorkoutCalendar({
                                             <Pressable
                                                 key={day.key}
                                                 accessible
-                                                accessibilityLabel={`${day.key}: ${day.value} ${metric === "volume" ? "kg volume" : "minutes"}`}
+                                                accessibilityLabel={`${day.key}: ${day.value} kg`}
                                                 disabled={!isSelectable}
                                                 hitSlop={6}
                                                 onHoverIn={() => isSelectable && setSelectedDayKey(day.key)}
@@ -244,13 +225,17 @@ function WorkoutCalendar({
                     ))}
                     <Text style={[styles.activityLegendText, { color: colors.secondaryText }]}>{moreLabel}</Text>
                 </View>
-                <View style={styles.activityLegend}>
-                    <Text style={[styles.activityLegendText, { color: colors.secondaryText }]}>{t("app.progress.slower_runs")}</Text>
-                    {[0.25, 0.5, 0.75, 1].map((level) => (
-                        <View key={level} style={[styles.activityCell, { backgroundColor: shade(runColor, level) }]} />
-                    ))}
-                    <Text style={[styles.activityLegendText, { color: colors.secondaryText }]}>{t("app.progress.faster_runs")}</Text>
-                </View>
+                {selectedDay && selectedWorkout ? (
+                    <View style={styles.activitySelection}>
+                        <Row
+                            title={workoutsByDate.get(selectedDay.key)!.map((workout) => workout.title || t("app.history.default_title")).join(" + ")}
+                            detail={dateText(selectedDay.date, "EEEE d MMMM yyyy")}
+                            value={selectedDay.value > 0 ? `${Math.round(selectedDay.value)} kg` : selectedDay.runKm > 0 ? `${selectedDay.runKm.toFixed(1)} km` : `${selectedDay.runMinutes} min`}
+                            valueDetail={selectedDay.pace ? formatPace(selectedDay.pace) : undefined}
+                            onPress={() => onWorkoutPress(selectedWorkout.id)}
+                        />
+                    </View>
+                ) : null}
             </View>
         </View>
     );
@@ -304,8 +289,6 @@ export function ActivityCalendar({ year }: { year: number }) {
             lessLabel={t("app.dashboard.activity.less")}
             moreLabel={t("app.dashboard.activity.more")}
             weekdayLabels={[t("app.dashboard.activity.monday"), t("app.dashboard.activity.wednesday"), t("app.dashboard.activity.friday")]}
-            volumeLabel={t("app.dashboard.activity.volume")}
-            timeLabel={t("app.dashboard.activity.time")}
             year={year}
         />
     );
@@ -322,7 +305,7 @@ const styles = StyleSheet.create({
     activityMatrixContent: {
         flexGrow: 1,
         alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "flex-start",
         paddingRight: 4,
         paddingBottom: 12,
     },
@@ -338,8 +321,7 @@ const styles = StyleSheet.create({
     activityMonthSpacer: {
         height: 16,
     },
-    activitySelection: { minHeight: 82, justifyContent: "center", marginVertical: 6 },
-    activityHint: { fontSize: 14, lineHeight: 20 },
+    activitySelection: { marginTop: 10 },
     activityDayLabel: {
         position: "absolute",
         left: 0,
@@ -375,7 +357,7 @@ const styles = StyleSheet.create({
     activityCell: {
         width: 13,
         height: 13,
-        borderRadius: 2,
+        borderRadius: 4,
     },
     /** Lifting day that also included a run. */
     activityCellMixed: {

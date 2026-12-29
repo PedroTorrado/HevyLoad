@@ -210,8 +210,8 @@ export default function PlanFile() {
 }
 
 const styles = StyleSheet.create({
-    input: { minHeight: 140, borderWidth: 1, borderRadius: 8, padding: 12, marginTop: 14, fontSize: 16, textAlignVertical: "top" },
+    input: { minHeight: 140, borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 14, fontSize: 16, textAlignVertical: "top" },
     actions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 14 },
-    notice: { borderRadius: 10, padding: 20, marginTop: 14, gap: 6 },
+    notice: { borderRadius: 16, padding: 20, marginTop: 14, gap: 6 },
     program: { borderTopWidth: 1, paddingVertical: 16 },
 });

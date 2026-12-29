@@ -11,7 +11,7 @@ export function AuthPage({ title, text, bar = false, error, children, footer }: 
     const insets = useInsets();
     const colors = useThemeColor();
     return (
-        <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.background }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.page, { paddingTop: insets.top + 40, paddingBottom: insets.bottom + 40 }]}>
                 {bar ? <View style={{ marginBottom: 32 }}><LoadedBar weight={142.5} caption={false} /></View> : null}
                 <Text accessibilityRole="header" style={[type.display, { color: colors.text }]}>{title}</Text>

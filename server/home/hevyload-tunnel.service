@@ -1,0 +1,19 @@
+[Unit]
+Description=Cloudflare tunnel for HevyLoad's Garmin connection
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel run --token-file %d/token
+LoadCredential=token:/etc/hevyload/tunnel-token
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
