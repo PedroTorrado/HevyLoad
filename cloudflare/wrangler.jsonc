@@ -1,0 +1,10 @@
+{
+    // The website on Cloudflare. Garmin requests go to the PC through a tunnel, at the address in the GARMIN_ADDRESS variable.
+    // The Claude connector needs SUPABASE_URL and SUPABASE_KEY, the same values as EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
+    "name": "hevyload",
+    "main": "worker.js",
+    "compatibility_date": "2026-12-01",
+    "workers_dev": false,
+    "preview_urls": false,
+    "assets": { "directory": "../dist-cloudflare", "binding": "ASSETS" }
+}
