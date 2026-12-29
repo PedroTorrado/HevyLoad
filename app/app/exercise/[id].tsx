@@ -168,7 +168,7 @@ export default function ExerciseDetails() {
                         <>
                             <Text style={[type.figure, { color: colors.text, marginTop: 10 }]}>{show(selected.value, measure)}</Text>
                             <Text style={[type.small, { color: colors.secondaryText }]}>{describe(selected.set)}, {dateText(selected.date, "d MMMM yyyy")}</Text>
-                            <LineChart points={points} selected={selected} onSelect={(point) => setPointId(point.id)} label={t("app.exercise.chart", { measure: t(`app.exercise.${measure}`), count: points.length })} />
+                            <LineChart color={isRunName(data?.name) ? colors.run : colors.tint} points={points} selected={selected} onSelect={(point) => setPointId(point.id)} label={t("app.exercise.chart", { measure: t(`app.exercise.${measure}`), count: points.length })} />
                             <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.exercise.legend")}</Text>
                             <TextLink label={t("app.plan.see_workout")} onPress={() => openWorkout(selected.set)} />
                         </>

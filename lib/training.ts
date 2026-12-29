@@ -17,6 +17,7 @@ export interface TrainingWorkout {
     id: string;
     title: string | null;
     start_time: string;
+    end_time: string | null;
     sets: TrainingSet[];
 }
 
@@ -39,20 +40,22 @@ export function withoutRepeatedRuns<T extends { start_time: string; sets: { exer
     });
 }
 
-/** Every workout with its sets, oldest first. */
-export async function loadTraining(): Promise<TrainingWorkout[]> {
+/** Every workout with its sets, oldest first. With dates, only those from `from` up to, but not including, `to`. */
+export async function loadTraining(from = new Date(0), to = new Date("9999-01-01")): Promise<TrainingWorkout[]> {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return [];
     const workouts: TrainingWorkout[] = [];
     const page = 500;
-    for (let from = 0; ; from += page) {
+    for (let first = 0; ; first += page) {
         const { data, error } = await supabase
             .from("workouts")
-            .select("id, title, start_time, sets(id, weight_kg, reps, distance_km, duration_s, exercise_id, exercises(name, muscle_group))")
+            .select("id, title, start_time, end_time, sets(id, weight_kg, reps, distance_km, duration_s, exercise_id, exercises(name, muscle_group))")
             .eq("user_id", user.id)
+            .gte("start_time", from.toISOString())
+            .lt("start_time", to.toISOString())
             .order("start_time", { ascending: true })
             .order("id", { ascending: true })
-            .range(from, from + page - 1);
+            .range(first, first + page - 1);
         if (error) throw error;
         workouts.push(...(data ?? []) as unknown as TrainingWorkout[]);
         if (!data || data.length < page) return withoutRepeatedRuns(workouts);

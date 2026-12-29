@@ -3,16 +3,19 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Ring, SessionMark } from "../../components/glance";
+import { GoalDetail, goalMode, goalName, GoalPicture, GoalState, GoalTrack } from "../../components/goal";
+import { Board, Figures, Loading, Notice, Screen, Section, type, useDateText, useIsPhone, WeekStrip } from "../../components/ui";
 import { groupGoalsByDate, loadPlanProgress, type PlanProgress } from "../../lib/plan-goals";
-import { GoalDetail } from "../../components/goal";
-import { Screen, useDateText, WeekStrip } from "../../components/ui";
-import { useThemeColor } from "../../lib/theme";
+import { NUMBERS, useThemeColor } from "../../lib/theme";
 
 export default function Goals() {
     const router = useRouter();
     const { t } = useTranslation();
     const colors = useThemeColor();
+    const phone = useIsPhone();
+    const [opened, setOpened] = useState("");
 
     const [loading, setLoading] = useState(true);
     const [failed, setFailed] = useState(false);
@@ -39,8 +42,11 @@ export default function Goals() {
         const { stats } = progress;
         const groups = groupGoalsByDate(progress.targets);
         const today = new Date();
-        const nextDate = groups.find((group) => differenceInCalendarDays(parseISO(group.date), today) >= 0)?.date;
+        const next = groups.find((group) => differenceInCalendarDays(parseISO(group.date), today) >= 0 && group.goals.some((goal) => goal.status !== "achieved"));
         const testWeeks = new Set(groups.map((group) => Math.floor(differenceInCalendarDays(parseISO(group.date), parseISO(progress.start_date)) / 7) + 1));
+        const left = Math.max(0, progress.days_to_event);
+        const length = differenceInCalendarDays(parseISO(progress.event_date), parseISO(progress.start_date));
+        const reached = progress.targets.filter((goal) => goal.status === "achieved").length;
 
         const dayDistance = (date: string) => {
             const days = differenceInCalendarDays(parseISO(date), today);
@@ -49,101 +55,76 @@ export default function Goals() {
         };
 
         return (
-            <>
-                <Text style={[styles.event, { color: colors.text }]}>
-                    {progress.days_to_event > 0
-                        ? t("app.goals.countdown", { count: progress.days_to_event, event: progress.event_name })
-                        : progress.event_name}
-                </Text>
+            <Board>
+                <Section title={progress.event_name} hint={t("app.goals.weeks_hint")} action={<Text style={[type.small, { marginLeft: "auto", color: colors.secondaryText }]}>{formatDate(progress.event_date, "d MMM yyyy")}</Text>}>
+                    <View style={{ alignItems: "center", marginVertical: 10 }}>
+                        <Ring part={length > 0 ? 1 - left / length : 1} size={phone ? 176 : 210} color={colors.shape} summary={t("app.goals.countdown", { count: left, event: progress.event_name })}>
+                            <Text style={[styles.count, { color: colors.text }]}>{left}</Text>
+                            <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.goals.days", { count: left })}</Text>
+                        </Ring>
+                    </View>
+                    <WeekStrip weeks={stats.weeks} current={stats.week} tall={testWeeks} />
+                    <View style={{ marginTop: 18 }}>
+                        <Figures small items={[
+                            { label: t("app.goals.week"), value: `${stats.week} / ${stats.weeks}` },
+                            { label: t("app.goals.sessions"), value: `${stats.sessions_done} / ${stats.sessions_due}` },
+                            { label: t("app.goals.targets"), value: `${reached} / ${progress.targets.length}` },
+                        ]} />
+                    </View>
+                </Section>
 
-                <WeekStrip weeks={stats.weeks} current={stats.week} tall={testWeeks} />
-                <Text style={[styles.caption, { color: colors.secondaryText }]}>
-                    {t("app.goals.week_summary", { week: stats.week, weeks: stats.weeks, done: stats.sessions_done, due: stats.sessions_due })}
-                </Text>
+                {next ? (
+                    <Section column="right" title={formatDate(next.date, "EEEE d MMMM")} action={<Text style={[type.strong, { color: colors.text }]}>{dayDistance(next.date)}</Text>}>
+                        <View style={{ marginTop: -10 }}>{next.goals.map((goal) => <GoalDetail key={goal.id} goal={goal} />)}</View>
+                    </Section>
+                ) : null}
 
-                {groups.length === 0 ? <Text style={[styles.message, { color: colors.secondaryText }]}>{t("app.goals.no_targets")}</Text> : null}
-                <View style={styles.route}>
-                    {groups.map((group, index) => {
-                        const isNext = group.date === nextDate;
-                        return (
-                            <View key={group.date} style={styles.stop}>
-                                <View style={styles.rail}>
-                                    <View style={[styles.node, { borderColor: isNext ? colors.tint : colors.secondaryText, backgroundColor: isNext ? colors.tint : colors.background }]} />
-                                    {index < groups.length - 1 ? <View style={[styles.railLine, { backgroundColor: colors.border }]} /> : null}
+                <Section column="right" title={t("app.goals.all")}>
+                    {groups.length === 0 ? <Text style={[type.body, { color: colors.secondaryText }]}>{t("app.goals.no_targets")}</Text> : null}
+                    {groups.flatMap((group) => group.goals).map((goal) => (
+                        <Pressable key={goal.id} accessibilityRole="button" accessibilityState={{ expanded: opened === goal.id }} onPress={() => setOpened(opened === goal.id ? "" : goal.id)} style={({ pressed }) => [styles.target, { borderTopColor: colors.border, opacity: pressed ? 0.7 : 1 }]}>
+                            <View style={styles.targetHead}>
+                                <SessionMark mode={goalMode(goal)} done={goal.status === "achieved"} />
+                                <View style={{ flex: 1 }}>
+                                    <Text style={[type.strong, { color: colors.text }]}>{goalName(goal)}</Text>
+                                    <Text style={[type.small, { color: colors.secondaryText }]}>{[formatDate(goal.target_date, "d MMM"), goal.status === "no_data" ? "" : t(`app.goals.short.${goal.status}`).toLowerCase()].filter(Boolean).join(", ")}</Text>
                                 </View>
-                                <View style={styles.stopBody}>
-                                    <View style={styles.stopHeading}>
-                                        <Text style={[styles.stopDate, { color: isNext ? colors.tint : colors.text }]}>{formatDate(group.date, "EEEE d MMMM")}</Text>
-                                        <Text style={[styles.stopDistance, { color: colors.secondaryText }]}>{dayDistance(group.date)}</Text>
-                                    </View>
-                                    {group.goals.map((goal) => <GoalDetail key={goal.id} goal={goal} />)}
-                                </View>
+                                <Text style={[type.count, { color: colors.text }]}>{goal.target_text}</Text>
+                                <Ionicons name={opened === goal.id ? "chevron-up" : "chevron-down"} size={16} color={colors.secondaryText} />
                             </View>
-                        );
-                    })}
-                </View>
+                            <GoalTrack goal={goal} />
+                            {opened === goal.id ? <View><GoalState goal={goal} /><GoalPicture goal={goal} /></View> : null}
+                        </Pressable>
+                    ))}
+                </Section>
 
                 {progress.achievements.length ? (
-                    <View style={[styles.achievements, { borderTopColor: colors.border }]}>
-                        <Text style={[styles.sectionTitle, { color: colors.text }]}>{t("app.goals.achievements")}</Text>
+                    <Section title={t("app.goals.achievements")}>
                         {progress.achievements.map((item) => (
                             <View key={`${item.kind}-${item.title}-${item.date}`} style={styles.achievement}>
-                                <Ionicons name={item.icon in Ionicons.glyphMap ? item.icon as keyof typeof Ionicons.glyphMap : "trophy"} size={20} color={colors.tint} />
-                                <Text style={[styles.achievementTitle, { color: colors.text }]}>{item.title}</Text>
-                                {item.date ? <Text style={[styles.stopDistance, { color: colors.secondaryText }]}>{formatDate(item.date, "d MMM")}</Text> : null}
+                                <Ionicons name={item.icon in Ionicons.glyphMap ? item.icon as keyof typeof Ionicons.glyphMap : "trophy"} size={24} color={colors.success} />
+                                <Text style={[type.strong, { flex: 1, color: colors.text }]}>{item.title}</Text>
+                                {item.date ? <Text style={[type.small, { color: colors.secondaryText }]}>{formatDate(item.date, "d MMM")}</Text> : null}
                             </View>
                         ))}
-                    </View>
+                    </Section>
                 ) : null}
-            </>
+            </Board>
         );
     }
 
     function renderBody() {
-        if (loading && !plan) return <ActivityIndicator size="large" color={colors.tint} style={styles.loader} />;
+        if (loading && !plan) return <Loading />;
         if (!failed && plan) return renderPlan(plan);
-        return (
-            <View style={styles.empty}>
-                <Text style={[styles.message, { color: colors.text }]}>{t(failed ? "app.goals.error" : "app.goals.no_plan")}</Text>
-                <Pressable
-                    accessibilityRole="button"
-                    onPress={failed ? load : () => router.push("/app/program-calendar" as any)}
-                    style={({ pressed }) => [styles.button, { backgroundColor: colors.tint, opacity: pressed ? 0.75 : 1 }]}
-                >
-                    <Text style={styles.buttonText}>{t(failed ? "app.goals.retry" : "app.goals.open_calendar")}</Text>
-                </Pressable>
-            </View>
-        );
+        return <Notice text={t(failed ? "app.goals.error" : "app.goals.no_plan")} action={t(failed ? "app.goals.retry" : "app.goals.open_calendar")} onAction={failed ? load : () => router.push("/app/program-calendar" as any)} />;
     }
 
-    return <Screen title={t("app.goals.title")}>{renderBody()}</Screen>;
+    return <Screen title={t("app.goals.title")} wide>{renderBody()}</Screen>;
 }
 
 const styles = StyleSheet.create({
-    loader: { marginTop: 80 },
-
-    event: { fontSize: 20, lineHeight: 26, fontWeight: "800", letterSpacing: -0.3, marginTop: 6 },
-    caption: { fontSize: 14, lineHeight: 20, marginTop: 10 },
-
-    route: { marginTop: 40 },
-    stop: { flexDirection: "row", gap: 16 },
-    rail: { width: 14, alignItems: "center" },
-    node: { width: 14, height: 14, borderRadius: 7, borderWidth: 2, marginTop: 5 },
-    railLine: { flex: 1, width: 2, marginTop: 6 },
-    stopBody: { flex: 1, paddingBottom: 44 },
-    stopHeading: { flexDirection: "row", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 12 },
-    stopDate: { fontSize: 17, lineHeight: 24, fontWeight: "700" },
-    stopDistance: { fontSize: 14, lineHeight: 20 },
-
-
-
-    achievements: { borderTopWidth: 1, paddingTop: 24 },
-    sectionTitle: { fontSize: 20, fontWeight: "800", marginBottom: 8 },
-    achievement: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 44 },
-    achievementTitle: { flex: 1, fontSize: 16 },
-
-    empty: { alignItems: "flex-start", gap: 20 },
-    message: { fontSize: 17, lineHeight: 25, marginTop: 24 },
-    button: { minHeight: 48, justifyContent: "center", paddingHorizontal: 20, borderRadius: 12 },
-    buttonText: { color: "#FFFFFF", fontSize: 16, fontWeight: "700" },
+    count: { fontFamily: NUMBERS, fontSize: 84, lineHeight: 82 },
+    target: { gap: 10, borderTopWidth: 1, paddingVertical: 14 },
+    targetHead: { flexDirection: "row", alignItems: "center", gap: 12 },
+    achievement: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54 },
 });

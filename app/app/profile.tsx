@@ -3,7 +3,9 @@ import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Image, Platform, StyleSheet, Text, View } from "react-native";
+import { SessionMark } from "../../components/glance";
 import { Button, Choices, Field, Loading, Row, Screen, Section, TextLink, type } from "../../components/ui";
+import { canInvite } from "../../lib/invites";
 import { usePreferences } from "../../lib/preferences";
 import { supabase } from "../../lib/supabase";
 import { useTheme } from "../../lib/theme";
@@ -12,7 +14,7 @@ import { formatDateInput, validateDob, validateFullName } from "../../lib/valida
 export default function Profile() {
     const { t, i18n } = useTranslation();
     const router = useRouter();
-    const { themeMode, setThemeMode, colors } = useTheme();
+    const { colors } = useTheme();
     const { plateType, setPlateType } = usePreferences();
     
     const [loading, setLoading] = useState(true);
@@ -26,7 +28,9 @@ export default function Profile() {
     const [gender, setGender] = useState<"male" | "female" | "other">("other");
     const [avatar, setAvatar] = useState<string | null>(null);
 
-    useEffect(() => { loadProfile(); }, []);
+    const [owner, setOwner] = useState(false);
+
+    useEffect(() => { loadProfile(); canInvite().then(setOwner, () => { /* the row stays hidden */ }); }, []);
 
     async function loadProfile() {
         setLoading(true);
@@ -198,9 +202,15 @@ export default function Profile() {
 
             <Section title={t("app.garmin.section")}>
                 <Row title={t("app.garmin.title")} detail={t("app.garmin.row")} onPress={() => router.push("/app/garmin" as any)} />
+                <Row title={t("app.claude.title")} detail={t("app.claude.row")} onPress={() => router.push("/app/claude" as any)} />
             </Section>
+            {owner ? (
+                <Section title={t("app.people.title")}>
+                    <Row title={t("app.people.row")} detail={t("app.people.row_detail")} onPress={() => router.push("/app/people" as any)} />
+                </Section>
+            ) : null}
             <Section title={t("app.profile.theme")}>
-                <Choices value={themeMode} onChange={setThemeMode} options={(["auto", "light", "dark"] as const).map((value) => ({ value, label: t(`app.profile.theme_${value}`) }))} />
+                <Row title={t("app.look.title")} detail={t("app.look.row")} leading={<SessionMark mode="other" />} onPress={() => router.push("/app/look" as any)} />
             </Section>
             <Section title={t("app.profile.plate_preference")}>
                 <Text style={[type.body, { color: colors.secondaryText }]}>{t("app.profile.plate_hint")}</Text>
@@ -209,7 +219,7 @@ export default function Profile() {
             <Section title={t("app.profile.language")}>
                 <Choices value={i18n.language.startsWith("pt") ? "pt" : "en"} onChange={updateLanguage} options={[{ value: "en", label: "English" }, { value: "pt", label: "Português" }]} />
             </Section>
-            <View style={{ alignItems: "flex-start", marginTop: 44 }}><Button label={t("app.profile.logout")} kind="danger" onPress={handleSignOut} /></View>
+            <View style={{ alignItems: "flex-start", marginTop: 24 }}><Button label={t("app.profile.logout")} kind="danger" onPress={handleSignOut} /></View>
         </Screen>
     );
 }
