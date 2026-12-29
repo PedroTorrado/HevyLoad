@@ -411,6 +411,8 @@
       "minutes": "cerca de {{count}} min",
       "guide": "cerca de {{load}}",
       "effort": "RPE {{rpe}}, {{reps}} repetições em reserva",
+      "goal_now": "estimativa atual: {{weight}} kg",
+      "better": "Os seus registos indicam {{weight}} kg",
       "exercises_one": "{{count}} exercício",
       "exercises_many": "{{count}} exercícios",
       "exercises_other": "{{count}} exercícios",

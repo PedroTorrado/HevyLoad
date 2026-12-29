@@ -1,5 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../../components/text";
@@ -10,6 +11,7 @@ import { Suggestion } from "../../../components/suggestion";
 import { Button, Loading, Notice, Screen, Section, type, useDateText } from "../../../components/ui";
 import { getLocalYYYYMMDD } from "../../../lib/date-utils";
 import { openSuggestions, setSessionStatus } from "../../../lib/plan";
+import { loadPlanProgress, type PlanGoal } from "../../../lib/plan-goals";
 import type { CalendarSessionStatus } from "../../../lib/program-calendar";
 import { useThemeColor } from "../../../lib/theme";
 import { usePlan } from "../../../lib/use-plan";
@@ -24,7 +26,17 @@ export default function SessionPage() {
     const summarize = useSessionSummary();
     const { plan, failed, message, busy, load, save, decide } = usePlan();
 
+    const [goals, setGoals] = useState<PlanGoal[]>([]);
     const session = plan?.sessions.find((item) => item.id === id);
+    const lifting = session?.mode === "weight_training";
+
+    // The goals are extra: without them the workout still shows.
+    useEffect(() => {
+        let current = true;
+        if (lifting) loadPlanProgress().then((value) => { if (current) setGoals(value?.targets ?? []); }, (error) => console.error("Error loading goals:", error));
+        return () => { current = false; };
+    }, [lifting]);
+
     if (!plan || !session) {
         return (
             <Screen title={t("app.plan.field.title")} back>
@@ -81,7 +93,7 @@ export default function SessionPage() {
             ) : null}
 
             <Section title={t("app.plan.what")}>
-                <SessionPrescription session={session} full />
+                <SessionPrescription session={session} full goals={goals} />
             </Section>
             <RunAbout session={session} plan={plan} />
 

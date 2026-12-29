@@ -164,7 +164,7 @@ export default function Today() {
                                     </View>
                                     <Ionicons name="chevron-forward" size={18} color={colors.secondaryText} />
                                 </Pressable>
-                                <SessionPrescription session={session} />
+                                <SessionPrescription session={session} goals={progress?.targets} />
                             </View>
                         );
                     }) : (

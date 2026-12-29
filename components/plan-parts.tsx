@@ -1,12 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
+import { differenceInCalendarDays, parseISO } from "date-fns";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./text";
-import { guideLoad, repsInReserve } from "../lib/effort";
+import { betterLoad, guideLoad, repsInReserve, shareOfMax } from "../lib/effort";
+import { liftGoals, liftName, type PlanGoal } from "../lib/plan-goals";
 import { describeEdit, mainBarbellLift, prescription, type ChangeLine, type PlanChange, type PlanSession } from "../lib/plan";
 import { KINDS, useKindColor, useThemeColor, type Kind } from "../lib/theme";
 import { Button, KilometreBlocks, LoadedBar, TextLink, type, useDateText } from "./ui";
+import { goalName } from "./goal";
 import { GarminSend, StepList } from "./run-steps";
 import { hoursText } from "../lib/year-stats";
 
@@ -95,17 +98,43 @@ function Effort({ exercise, lifting }: { exercise: { reps?: string; rpe?: number
     );
 }
 
-/** The prescription: main lift or distance drawn, then every exercise, then the notes. `full` leaves nothing folded away. */
-export function SessionPrescription({ session, full = false }: { session: PlanSession; full?: boolean }) {
+/** What a workout's lift is building towards, and how close it is now. */
+function LiftGoal({ goal }: { goal: PlanGoal }) {
+    const { t } = useTranslation();
+    const colors = useThemeColor();
+    const dateText = useDateText();
+    const now = Math.floor((goal.max_kg ?? 0) * (shareOfMax(goal.reps ?? 1) ?? 0));
+    return (
+        <View accessible style={styles.goal}>
+            <Ionicons name="flag" size={18} color={colors.text} />
+            <View style={{ flex: 1 }}>
+                <Text style={[type.strong, { color: colors.text }]}>{goalName(goal)}</Text>
+                <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.plan.goal_now", { weight: now })}</Text>
+            </View>
+            <View style={{ alignItems: "flex-end" }}>
+                <Text style={[type.strong, { color: colors.text, fontVariant: ["tabular-nums"] }]}>{goal.target_text}</Text>
+                <Text style={[type.small, { color: colors.secondaryText }]}>{dateText(goal.target_date, "d MMM")}</Text>
+            </View>
+        </View>
+    );
+}
+
+/** The prescription: main lift or distance drawn, then every exercise, then the notes. `full` leaves nothing folded away.
+ *  With `goals`, it also shows what each lift is building towards, and says when a weight coming up doesn't fit the lifter's own sets. */
+export function SessionPrescription({ session, full = false, goals = [] }: { session: PlanSession; full?: boolean; goals?: PlanGoal[] }) {
     const { t } = useTranslation();
     const colors = useThemeColor();
     const [around, setAround] = useState(false);
     const details = session.details ?? {};
     const lifting = session.mode === "weight_training";
     const lift = mainBarbellLift(details);
+    const towards = lifting ? liftGoals(goals, details.exercises, session.date) : [];
+    // Later weeks count on getting stronger, so only the next two weeks are compared with the max now.
+    const soon = session.status === "planned" && differenceInCalendarDays(parseISO(session.date), new Date()) <= 14;
     const pacedSteps = details.run_steps?.some((step) => (step.type === "repeat" ? step.steps : [step]).some((part) => part.pace_s_per_km));
     return (
         <View>
+            {towards.map((goal) => <LiftGoal key={goal.id} goal={goal} />)}
             {lift ? (
                 <View style={{ marginTop: 14 }}>
                     <View style={styles.exerciseHead}>
@@ -123,6 +152,8 @@ export function SessionPrescription({ session, full = false }: { session: PlanSe
                 <View style={{ marginTop: 14 }}>
                     {details.exercises.map((exercise, index) => {
                         const load = guideLoad(exercise);
+                        const goal = soon && towards.find((item) => item.exercise === liftName(exercise.name));
+                        const better = goal && goal.max_kg ? betterLoad(exercise, goal.max_kg) : null;
                         return <View key={`${exercise.name}-${index}`} style={[styles.exercise, { borderTopColor: colors.border }]}>
                             <View style={styles.exerciseHead}>
                                 <Text style={[type.strong, styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
@@ -134,6 +165,7 @@ export function SessionPrescription({ session, full = false }: { session: PlanSe
                                     <Effort exercise={exercise} lifting={lifting} />
                                 </View>
                             ) : null}
+                            {better ? <Text style={[type.small, { color: colors.text, fontWeight: "600" }]}>{t("app.plan.better", { weight: better })}</Text> : null}
                         </View>;
                     })}
                 </View>
@@ -219,6 +251,7 @@ const styles = StyleSheet.create({
     compare: { flexDirection: "row", alignItems: "center", gap: 12 },
     compareValue: { width: 72, textAlign: "right" },
     swap: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", columnGap: 8 },
+    goal: { flexDirection: "row", alignItems: "center", gap: 12, marginTop: 12 },
     exercise: { borderTopWidth: 1, paddingVertical: 10 },
     exerciseHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 16 },
     exerciseName: { flex: 1 },

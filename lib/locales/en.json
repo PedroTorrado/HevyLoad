@@ -402,6 +402,8 @@
       "minutes": "about {{count}} min",
       "guide": "about {{load}}",
       "effort": "RPE {{rpe}}, {{reps}} reps in reserve",
+      "goal_now": "estimated {{weight}} kg now",
+      "better": "Your sets say {{weight}} kg",
       "exercises_one": "{{count}} exercise",
       "exercises_other": "{{count}} exercises",
       "at": "at {{pace}}",
