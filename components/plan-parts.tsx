@@ -3,6 +3,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./text";
+import { guideLoad, repsInReserve } from "../lib/effort";
 import { describeEdit, mainBarbellLift, prescription, type ChangeLine, type PlanChange, type PlanSession } from "../lib/plan";
 import { KINDS, useKindColor, useThemeColor, type Kind } from "../lib/theme";
 import { Button, KilometreBlocks, LoadedBar, TextLink, type, useDateText } from "./ui";
@@ -80,19 +81,37 @@ export function useSessionSummary() {
     };
 }
 
+/** The effort to aim for: RPE, and the reps that leaves in reserve on a lift. */
+function Effort({ exercise, lifting }: { exercise: { reps?: string; rpe?: number }; lifting: boolean }) {
+    const { t } = useTranslation();
+    const colors = useThemeColor();
+    if (!exercise.rpe) return null;
+    const left = lifting ? repsInReserve(exercise) : null;
+    return (
+        <View accessible accessibilityLabel={left ? t("app.plan.effort", { rpe: exercise.rpe, reps: left }) : `RPE ${exercise.rpe}`} style={styles.effort}>
+            <Text style={[type.strong, { color: colors.text, fontVariant: ["tabular-nums"] }]}>{`RPE ${exercise.rpe}`}</Text>
+            {left ? <Text style={[type.small, { color: colors.secondaryText, fontVariant: ["tabular-nums"] }]}>{`RIR ${left}`}</Text> : null}
+        </View>
+    );
+}
+
 /** The prescription: main lift or distance drawn, then every exercise, then the notes. `full` leaves nothing folded away. */
 export function SessionPrescription({ session, full = false }: { session: PlanSession; full?: boolean }) {
     const { t } = useTranslation();
     const colors = useThemeColor();
     const [around, setAround] = useState(false);
     const details = session.details ?? {};
+    const lifting = session.mode === "weight_training";
     const lift = mainBarbellLift(details);
     const pacedSteps = details.run_steps?.some((step) => (step.type === "repeat" ? step.steps : [step]).some((part) => part.pace_s_per_km));
     return (
         <View>
             {lift ? (
                 <View style={{ marginTop: 14 }}>
-                    <Text style={[type.strong, { color: colors.text }]}>{lift.name}</Text>
+                    <View style={styles.exerciseHead}>
+                        <Text style={[type.strong, styles.exerciseName, { color: colors.text }]}>{lift.name}</Text>
+                        <Effort exercise={lift.exercise} lifting={lifting} />
+                    </View>
                     <LoadedBar weight={lift.weight} />
                 </View>
             ) : null}
@@ -102,15 +121,21 @@ export function SessionPrescription({ session, full = false }: { session: PlanSe
             <GarminSend session={session} />
             {details.exercises?.length ? (
                 <View style={{ marginTop: 14 }}>
-                    {details.exercises.map((exercise, index) => (
-                        <View key={`${exercise.name}-${index}`} style={[styles.exercise, { borderTopColor: colors.border }]}>
+                    {details.exercises.map((exercise, index) => {
+                        const load = guideLoad(exercise);
+                        return <View key={`${exercise.name}-${index}`} style={[styles.exercise, { borderTopColor: colors.border }]}>
                             <View style={styles.exerciseHead}>
                                 <Text style={[type.strong, styles.exerciseName, { color: colors.text }]}>{exercise.name}</Text>
                                 <Text style={[type.strong, { color: colors.text, fontVariant: ["tabular-nums"] }]}>{prescription(exercise)}</Text>
                             </View>
-                            {exercise.load ? <Text style={[type.small, { color: colors.secondaryText }]}>{exercise.load}</Text> : null}
-                        </View>
-                    ))}
+                            {load.text || exercise.rpe ? (
+                                <View style={styles.exerciseHead}>
+                                    <Text style={[type.small, styles.exerciseName, { color: colors.secondaryText }]}>{lifting && load.isGuide ? t("app.plan.guide", { load: load.text }) : load.text}</Text>
+                                    <Effort exercise={exercise} lifting={lifting} />
+                                </View>
+                            ) : null}
+                        </View>;
+                    })}
                 </View>
             ) : null}
             {([["notes", details.notes], ["result", session.completion_notes]] as const).map(([key, value]) => value ? (
@@ -197,4 +222,5 @@ const styles = StyleSheet.create({
     exercise: { borderTopWidth: 1, paddingVertical: 10 },
     exerciseHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 16 },
     exerciseName: { flex: 1 },
+    effort: { flexDirection: "row", alignItems: "baseline", gap: 8 },
 });

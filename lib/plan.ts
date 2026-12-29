@@ -3,6 +3,7 @@ import { describeSteps } from "../cloudflare/run-steps.mjs";
 import { getLocalYYYYMMDD } from "./date-utils";
 import type { CalendarProgram, CalendarSession, CalendarSessionDetails, CalendarSessionStatus } from "./program-calendar";
 import type { PlanEvent } from "./plan-events";
+import { guideLoad } from "./effort";
 import { currentUser, supabase } from "./supabase";
 
 type ExercisePlan = NonNullable<CalendarSessionDetails["exercises"]>[number] & { load_kg?: number };
@@ -103,11 +104,11 @@ export function planWeek(program: { start_date: string; duration_weeks: number }
 }
 
 /** The heaviest barbell lift of a session, for drawing the loaded bar. */
-export function mainBarbellLift(details: CalendarSessionDetails | undefined): { name: string; weight: number } | null {
-    let best: { name: string; weight: number } | null = null;
+export function mainBarbellLift(details: CalendarSessionDetails | undefined): { name: string; weight: number; exercise: ExercisePlan } | null {
+    let best: { name: string; weight: number; exercise: ExercisePlan } | null = null;
     for (const exercise of (details?.exercises ?? []) as ExercisePlan[]) {
         const weight = Number(exercise.load_kg);
-        if (/barbell/i.test(exercise.name) && weight > 20 && weight > (best?.weight ?? 0)) best = { name: exercise.name, weight };
+        if (/barbell/i.test(exercise.name) && weight > 20 && weight > (best?.weight ?? 0)) best = { name: exercise.name, weight, exercise };
     }
     return best;
 }
@@ -153,7 +154,7 @@ export function describeEdit(before: PlanEdit | null, after: PlanEdit | null, la
         if ("duration_minutes" in next) add("duration", old.duration_minutes, next.duration_minutes);
         if ("run_steps" in next) add("steps", old.run_steps && describeSteps(old.run_steps, language), next.run_steps && describeSteps(next.run_steps, language));
         if ("exercises" in next) {
-            const summary = (item?: ExercisePlan) => item ? [prescription(item), item.load].filter(Boolean).join(", ") : undefined;
+            const summary = (item?: ExercisePlan) => item ? [prescription(item), guideLoad(item).text, item.rpe && `RPE ${item.rpe}`].filter(Boolean).join(", ") : undefined;
             const oldList = (old.exercises ?? []) as ExercisePlan[];
             const nextList = (next.exercises ?? []) as ExercisePlan[];
             for (const item of nextList) add("exercise", summary(oldList.find((other) => other.name === item.name)), summary(item), item.name);

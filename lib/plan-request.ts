@@ -36,6 +36,7 @@ First ask me about my goals, the events I have entered and their dates, how many
 Rules:
 - The plan's mode is running, weight_training, combined or other. A session's mode is running, weight_training, other or rest.
 - Dates are YYYY-MM-DD. Every session falls between start_date and the end of the last week. Leave rest days out.
+- Program strength by effort: give every lift a target rpe (8 means 2 reps in reserve), and a load that fits it as a guide.
 - Weights are in kg, distances in km. Use the exercise names from the Hevy app, so finished workouts match the plan.
 - HevyLoad makes my goals from the test sessions. For a lift, put "test" in the title, "3RM" (or 1RM, 5RM) in the exercise name, and the target weight in load. For a run, put the distance and "race" or "time trial" in the title, and "Target 52:00" in notes.
 - Put "deload" or "taper" in the title of an easier week's sessions.
