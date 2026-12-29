@@ -1,19 +1,22 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../components/text";
 import { Change, Radar, Spark } from "../../components/glance";
 import { LineChart } from "../../components/line-chart";
 import { Board, Choices, Loading, MonthBars, Notice, Panel, Row, Screen, Section, ShareBars, TextLink, type, useDateText } from "../../components/ui";
-import { Tile, Tiles } from "../../components/year-graphs";
+import { SmallYearWheel, Tile, Tiles } from "../../components/year-graphs";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
+import { useHardware } from "../../lib/hardware";
 import { loadWeighIns, type WeighIn } from "../../lib/measurements";
 import { loadPlanProgress, type PlanGoal } from "../../lib/plan-goals";
 import { dotsPoints, getSbdLift, type SbdLift } from "../../lib/strength";
 import { currentUser, supabase } from "../../lib/supabase";
 import { NUMBERS, useThemeColor } from "../../lib/theme";
 import { dotsHistory, findRecords, loadTraining, summarizeMonths, type TrainingWorkout } from "../../lib/training";
+import { summarizeYear, trainingYears } from "../../lib/year-stats";
 
 const LIFTS: SbdLift[] = ["squat", "bench", "deadlift"];
 const MEASURES = ["workouts", "tonnes", "runKm", "records"] as const;
@@ -51,6 +54,7 @@ export default function Progress() {
     const { t, i18n } = useTranslation();
     const colors = useThemeColor();
     const dateText = useDateText();
+    const hardware = useHardware();
     const [data, setData] = useState<ProgressData | null>(null);
     const [failed, setFailed] = useState(false);
     const [measure, setMeasure] = useState<(typeof MEASURES)[number]>("workouts");
@@ -72,6 +76,12 @@ export default function Progress() {
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
     const dots = useMemo(() => data ? dotsHistory(data.workouts, data.weighIns, data.female) : [], [data]);
+    /** The year in the link to the year page: the chosen one, or the latest. */
+    const linked = useMemo(() => {
+        const shown = year || trainingYears(data?.workouts ?? [])[0];
+        const stats = data && shown ? summarizeYear(data.workouts, shown) : null;
+        return stats && { year: shown, ...stats };
+    }, [data, year]);
     const view = useMemo(() => {
         if (!data) return null;
         const now = new Date();
@@ -145,12 +155,27 @@ export default function Progress() {
     const countSets = (items: { name: string; count: number }[]) => items.map((item) => ({ ...item, label: t("app.today.sets", { count: item.count }) }));
 
     return (
-        <Screen title={t("app.nav.progress")} wide action={<TextLink label={t("app.year.open")} onPress={() => router.push("/app/year" as any)} />}>
+        <Screen title={t("app.nav.progress")} wide>
             <Choices
                 value={year}
                 onChange={(value) => { setYear(value); setMonth(""); }}
                 options={[{ value: 0, label: t("app.progress.last_year") }, ...view.years.map((value) => ({ value, label: String(value) }))]}
             />
+
+            {linked ? (
+                <Pressable
+                    accessibilityRole="button"
+                    onPress={() => router.push(`/app/year?year=${linked.year}` as any)}
+                    style={({ pressed }) => [styles.year, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed && !hardware ? 0.7 : 1 }, hardware?.key(pressed)]}
+                >
+                    <SmallYearWheel key={linked.year} weeks={linked.weeks} size={88} />
+                    <View style={{ flex: 1 }}>
+                        <Text style={[type.heading, { color: colors.text }]}>{t("app.year.open")}</Text>
+                        <Text style={[type.small, { color: colors.secondaryText }]}>{linked.year}: {t("app.progress.count_workouts", { count: linked.workouts })}</Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={22} color={colors.text} />
+                </Pressable>
+            ) : null}
 
             <Board>
             {lifted.length ? (
@@ -259,6 +284,7 @@ export default function Progress() {
 }
 
 const styles = StyleSheet.create({
+    year: { flexDirection: "row", alignItems: "center", gap: 16, marginTop: 18, paddingVertical: 12, paddingHorizontal: 16, borderRadius: 14, borderWidth: 1.5 },
     total: { fontFamily: NUMBERS, fontSize: 68, lineHeight: 82 },
     parts: { flexDirection: "row", gap: 4, height: 26, marginTop: 16, marginBottom: 8 },
     gains: { flexDirection: "row", flexWrap: "wrap", columnGap: 16, rowGap: 10, marginTop: 8 },

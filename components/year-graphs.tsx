@@ -101,6 +101,30 @@ export function YearWheel({ year, weeks, total, label, hours, summary }: { year:
     );
 }
 
+/** The year wheel as a small picture, for a link to the whole year. */
+export function SmallYearWheel({ weeks, size }: { weeks: YearWeek[]; size: number }) {
+    const colors = useThemeColor();
+    const grown = useGrow();
+    const most = Math.max(...weeks.map((week) => week.run + week.other), 1);
+    const inner = 62, reach = 92, edge = MIDDLE - inner - reach - 5;
+    return (
+        <View accessible={false}>
+            <Svg width={size} height={size} viewBox={`${edge} ${edge} ${BOX - 2 * edge} ${BOX - 2 * edge}`}>
+                {weeks.map((week) => {
+                    const angle = angleOf(week.first) + (2.5 / 366) * 2 * Math.PI;
+                    const strength = inner + (week.other / most) * reach * grown;
+                    const from = at(angle, inner), middle = at(angle, strength), to = at(angle, strength + (week.run / most) * reach * grown);
+                    return [
+                        week.run + week.other < 1 ? <Circle key={`${week.first}-none`} cx={from.x} cy={from.y} r={3} fill={colors.secondary} /> : null,
+                        week.run >= 1 ? <Line key={`${week.first}-run`} x1={middle.x} y1={middle.y} x2={to.x} y2={to.y} stroke={colors.run} strokeWidth={7} strokeLinecap="round" /> : null,
+                        week.other >= 1 ? <Line key={`${week.first}-other`} x1={from.x} y1={from.y} x2={middle.x} y2={middle.y} stroke={colors.tint} strokeWidth={7} strokeLinecap="round" /> : null,
+                    ];
+                })}
+            </Svg>
+        </View>
+    );
+}
+
 /** A number, one or two words and a picture. Only tiles that can be tapped are in a box. `corner` is for a change, `selected` for tiles that choose something. */
 export function Tile({ value, label, corner, mark, color, selected, full = false, onPress, children }: { value: string; label: string; corner?: ReactNode; /** A picture above the number, with the corner next to it. */ mark?: ReactNode; /** Of the edge while it is selected. */ color?: string; selected?: boolean; /** The whole width on a phone. */ full?: boolean; onPress?: () => void; children?: ReactNode }) {
     const colors = useThemeColor();
