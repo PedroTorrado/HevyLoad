@@ -87,6 +87,15 @@
       "expired": "It may have run out of time. Go back to Claude and connect HevyLoad again.",
       "refused_title": "Not connected",
       "refused": "This request didn't come from Claude, so HevyLoad stopped it. Nothing was shared."
+    },
+    "error": {
+      "credentials": "That email and password don't match. Check both and try again.",
+      "no_password": "Enter your password.",
+      "same_password": "This is already your password. Choose another one.",
+      "weak_password": "This password is too easy to guess. Choose another one.",
+      "too_many": "Too many tries. Wait a few minutes, then try again.",
+      "connection": "HevyLoad couldn't be reached. Check your connection and try again.",
+      "other": "That didn't work. Try again in a moment."
     }
   },
   "app": {
@@ -231,7 +240,9 @@
       "not_set": "Not set",
       "plate_hint": "Used when the app shows how to load the bar.",
       "plate_20": "Blue, 20 kg",
-      "plate_25": "Red, 25 kg"
+      "plate_25": "Red, 25 kg",
+      "error": "Your details couldn't be loaded. Check your connection and try again.",
+      "save_failed": "That didn't save. Check your connection and try again."
     },
     "milestones": {
       "title": "Records",
@@ -374,6 +385,9 @@
       "accept": "Accept",
       "decline": "Decline",
       "undo": "Undo",
+      "undo_ask": "Undo this change to your plan?",
+      "undo_yes": "Undo it",
+      "undo_no": "Keep it",
       "whole_plan": "Whole plan",
       "evidence": "Based on {{text}}",
       "failed": "That didn't save. Nothing was changed. Try again.",

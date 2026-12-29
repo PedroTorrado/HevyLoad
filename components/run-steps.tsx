@@ -8,7 +8,7 @@ import type { PlanSession } from "../lib/plan";
 import { useKindColor, useThemeColor } from "../lib/theme";
 import { Button, type, useDateText } from "./ui";
 
-/** A run's steps: the whole run in a sentence, then each part. Running is drawn in the running colour, the rest in grey. */
+/** A run's steps, one line each. Running is drawn in the running colour, the rest in grey. */
 export function StepList({ steps }: { steps: RunSteps }) {
     const { i18n } = useTranslation();
     const colors = useThemeColor();
@@ -21,7 +21,6 @@ export function StepList({ steps }: { steps: RunSteps }) {
     );
     return (
         <View style={{ marginTop: 14 }}>
-            <Text style={[type.strong, { color: colors.text, marginBottom: 6 }]}>{describeSteps(steps, i18n.language)}</Text>
             {steps.map((step, index) => step.type === "repeat" ? (
                 <View key={index} style={styles.repeat}>
                     <Text style={[type.strong, styles.count, { color: colors.text }]}>{step.count} ×</Text>

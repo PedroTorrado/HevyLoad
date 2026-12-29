@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { isDone, SessionMark, WeekPlan } from "../../components/glance";
-import { PlanBars, useSessionSummary, type PlanWeekBar } from "../../components/plan-parts";
+import { LongText, MadeChange, PlanBars, useSessionSummary, type PlanWeekBar } from "../../components/plan-parts";
 import { Suggestion } from "../../components/suggestion";
 import { Board, Button, Figures, IconButton, Loading, Screen, Section, TextLink, type, useDateText } from "../../components/ui";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
@@ -170,22 +170,21 @@ export default function PlanPage() {
             {settled.length ? (
                 <Section column="right" title={t("app.plan.changes")}>
                     {shownChanges.map((change) => (
-                        <View key={change.id} style={[styles.settled, { borderTopColor: colors.border }]}>
+                        <MadeChange key={change.id} ruled busy={busy} onUndo={canUndo(change) ? () => decide(change.id, "undo") : undefined}>
                             <Ionicons name={change.status === "applied" ? "checkmark-circle" : change.status === "reverted" ? "arrow-undo-circle" : change.status === "rejected" ? "close-circle" : "time"} size={26} color={change.status === "applied" ? colors.success : colors.control} />
                             <View style={{ flex: 1 }}>
-                                <Text numberOfLines={allChanges ? undefined : 2} style={[type.strong, { color: colors.text }]}>{change.reason}</Text>
+                                <LongText strong full={allChanges} text={change.reason} />
                                 <Text style={[type.small, { color: colors.secondaryText }]}>{sourceName(change)}, {t(`app.plan.state.${change.status}`).toLowerCase()} {dateText(change.created_at, "d MMM")}</Text>
                                 {allChanges ? <Text style={[type.small, { color: colors.secondaryText }]}>{changeHeading(change)}</Text> : null}
                             </View>
-                            {canUndo(change) ? <TextLink label={t("app.plan.undo")} onPress={() => decide(change.id, "undo")} /> : null}
-                        </View>
+                        </MadeChange>
                     ))}
                     <TextLink label={t(allChanges ? "app.plan.less" : "app.plan.more")} onPress={() => setAllChanges(!allChanges)} />
                 </Section>
             ) : null}
 
             </Board>
-            <View style={{ marginTop: 24 }}>
+            <View style={{ marginTop: 24, gap: 12 }}>
                 <TextLink label={t(copied ? "app.plan.copied" : "app.plan.copy")} onPress={copyRequest} />
                 <TextLink label={t("app.plan.file")} onPress={() => router.push("/app/plan-file" as any)} />
             </View>
@@ -201,5 +200,4 @@ const styles = StyleSheet.create({
     weekNav: { flexDirection: "row", marginRight: -10 },
     session: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingVertical: 12, minHeight: 52 },
     waiting: { alignSelf: "flex-start", marginTop: 4, paddingHorizontal: 8, borderRadius: 4, overflow: "hidden" },
-    settled: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingVertical: 12 },
 });

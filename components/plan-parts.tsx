@@ -1,15 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { describeEdit, mainBarbellLift, prescription, type ChangeLine, type PlanChange, type PlanSession } from "../lib/plan";
 import { KINDS, useKindColor, useThemeColor, type Kind } from "../lib/theme";
-import { KilometreBlocks, LoadedBar, TextLink, type, useDateText } from "./ui";
+import { Button, KilometreBlocks, LoadedBar, TextLink, type, useDateText } from "./ui";
 import { GarminSend, StepList } from "./run-steps";
 import { hoursText } from "../lib/year-stats";
 
 /** Text that starts at three lines, with the rest one tap away. */
-function LongText({ text, strong = false, full = false }: { text: string; strong?: boolean; full?: boolean }) {
+export function LongText({ text, strong = false, full = false }: { text: string; strong?: boolean; full?: boolean }) {
     const { t } = useTranslation();
     const colors = useThemeColor();
     const [all, setAll] = useState(false);
@@ -18,6 +18,30 @@ function LongText({ text, strong = false, full = false }: { text: string; strong
         <View>
             <Text numberOfLines={long && !all ? 3 : undefined} style={[type.body, { color: strong ? colors.text : colors.secondaryText }]}>{text}</Text>
             {long ? <TextLink label={t(all ? "app.plan.less" : "app.plan.more")} onPress={() => setAll(!all)} /> : null}
+        </View>
+    );
+}
+
+/** A change that was made to the plan. Undoing it changes the plan again, so that asks first. Without `onUndo` it only shows the change. */
+export function MadeChange({ busy, onUndo, ruled = false, children }: { busy: boolean; onUndo?: () => void; ruled?: boolean; children: ReactNode }) {
+    const { t } = useTranslation();
+    const colors = useThemeColor();
+    const [asking, setAsking] = useState(false);
+    return (
+        <View style={[styles.made, ruled && { borderTopWidth: 1, borderTopColor: colors.border }]}>
+            <View style={styles.madeRow}>
+                {children}
+                {onUndo && !asking ? <TextLink label={t("app.plan.undo")} onPress={() => setAsking(true)} /> : null}
+            </View>
+            {onUndo && asking ? (
+                <View style={{ marginTop: 10 }}>
+                    <Text accessibilityRole="alert" style={[type.strong, { color: colors.text }]}>{t("app.plan.undo_ask")}</Text>
+                    <View style={styles.madeActions}>
+                        <Button label={t("app.plan.undo_yes")} disabled={busy} onPress={onUndo} />
+                        <Button label={t("app.plan.undo_no")} kind="quiet" disabled={busy} onPress={() => setAsking(false)} />
+                    </View>
+                </View>
+            ) : null}
         </View>
     );
 }
@@ -44,13 +68,13 @@ export function PlanBars({ weeks, current, selected, onSelect, describe }: { wee
     );
 }
 
-/** "5 km at 6:50-7:15/km, about 35 min" or "8 exercises, about 40 min". */
+/** "5 km at 6:50-7:15/km, about 35 min" or "8 exercises, about 40 min". Above a full prescription, which has the pace, `withPace` is false. */
 export function useSessionSummary() {
     const { t } = useTranslation();
-    return (session: Pick<PlanSession, "details">) => {
+    return (session: Pick<PlanSession, "details">, withPace = true) => {
         const { distance_km, duration_minutes, pace, exercises } = session.details ?? {};
         const what = distance_km ? `${distance_km} km` : exercises?.length ? t("app.plan.exercises", { count: exercises.length }) : "";
-        const paceText = distance_km && pace && pace.length <= 24 ? ` ${t("app.plan.at", { pace })}` : "";
+        const paceText = withPace && distance_km && pace && pace.length <= 24 ? ` ${t("app.plan.at", { pace })}` : "";
         return [what + paceText, duration_minutes ? t("app.plan.minutes", { count: duration_minutes }) : ""].filter(Boolean).join(", ");
     };
 }
@@ -62,6 +86,7 @@ export function SessionPrescription({ session, full = false }: { session: PlanSe
     const [around, setAround] = useState(false);
     const details = session.details ?? {};
     const lift = mainBarbellLift(details);
+    const pacedSteps = details.run_steps?.some((step) => (step.type === "repeat" ? step.steps : [step]).some((part) => part.pace_s_per_km));
     return (
         <View>
             {lift ? (
@@ -71,7 +96,7 @@ export function SessionPrescription({ session, full = false }: { session: PlanSe
                 </View>
             ) : null}
             {details.distance_km ? <KilometreBlocks distance={details.distance_km} /> : null}
-            {details.pace ? <Text style={[type.strong, { color: colors.text, marginTop: 10 }]}>{details.pace}</Text> : null}
+            {details.pace && !pacedSteps ? <Text style={[type.strong, { color: colors.text, marginTop: 10 }]}>{details.pace}</Text> : null}
             {details.run_steps ? <StepList steps={details.run_steps} /> : null}
             <GarminSend session={session} />
             {details.exercises?.length ? (
@@ -158,6 +183,9 @@ export function ChangeLines({ change }: { change: PlanChange }) {
 }
 
 const styles = StyleSheet.create({
+    made: { paddingVertical: 12 },
+    madeRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+    madeActions: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 10 },
     bars: { flexDirection: "row", alignItems: "flex-end", gap: 3, marginTop: 10 },
     bar: { flex: 1, minWidth: 0, height: 146, borderRadius: 4, alignItems: "center", justifyContent: "flex-end" },
     barName: { fontSize: 12, lineHeight: 16, height: 16, marginTop: 5, overflow: "visible", minWidth: 18, textAlign: "center" },

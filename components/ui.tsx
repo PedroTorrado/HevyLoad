@@ -148,7 +148,7 @@ export function Button({ label, onPress, kind = "primary", disabled = false }: {
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
     const colors = useThemeColor();
     return (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+        <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
             <Text style={[styles.linkText, { color: colors.text }]}>{label}</Text>
         </Pressable>
     );
@@ -270,17 +270,19 @@ export function Choices<T extends string | number>({ options, value, onChange }:
     );
 }
 
-export function Field({ label, style, ...input }: { label: string } & ComponentProps<typeof TextInput>) {
+export function Field({ label, error, style, ...input }: { label: string; /** What is wrong with it, shown right below. */ error?: string } & ComponentProps<typeof TextInput>) {
     const colors = useThemeColor();
     return (
         <View style={{ marginTop: 18 }}>
             <Text style={[type.small, { color: colors.text, fontWeight: "600", marginBottom: 6 }]}>{label}</Text>
             <TextInput
                 accessibilityLabel={label}
+                aria-invalid={Boolean(error)}
                 placeholderTextColor={colors.secondaryText}
                 {...input}
-                style={[styles.field, { color: colors.text, borderColor: colors.control }, style]}
+                style={[styles.field, { color: colors.text, borderColor: error ? colors.error : colors.control }, style]}
             />
+            {error ? <Text accessibilityRole="alert" style={[type.small, { color: colors.error, fontWeight: "600", marginTop: 6 }]}>{error}</Text> : null}
         </View>
     );
 }
@@ -389,7 +391,8 @@ const styles = StyleSheet.create({
     sectionTitle: { flexShrink: 1, fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.3 },
     button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: 22, borderWidth: 1 },
     buttonText: { fontSize: 15, fontWeight: "600", textAlign: "center" },
-    link: { minHeight: 32, justifyContent: "center" },
+    // Easy to hit with a thumb. The margins give the extra room back, so the text stays where it was.
+    link: { minHeight: 44, justifyContent: "center", marginVertical: -6, paddingHorizontal: 10, marginHorizontal: -10 },
     linkText: { fontSize: 15, fontWeight: "600", textDecorationLine: "underline" },
     caption: { fontSize: 14, lineHeight: 20, marginTop: 10 },
     glyph: { flexDirection: "row", alignItems: "center" },

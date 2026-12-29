@@ -87,6 +87,15 @@
       "expired": "O tempo pode ter acabado. Volte ao Claude e ligue o HevyLoad novamente.",
       "refused_title": "Não foi ligado",
       "refused": "Este pedido não veio do Claude, por isso o HevyLoad parou-o. Nada foi partilhado."
+    },
+    "error": {
+      "credentials": "O e-mail e a palavra-passe não correspondem. Verifique ambos e tente novamente.",
+      "no_password": "Introduza a palavra-passe.",
+      "same_password": "Esta já é a sua palavra-passe. Escolha outra.",
+      "weak_password": "Esta palavra-passe é demasiado fácil de adivinhar. Escolha outra.",
+      "too_many": "Demasiadas tentativas. Aguarde uns minutos e tente novamente.",
+      "connection": "Não foi possível contactar o HevyLoad. Verifique a ligação e tente novamente.",
+      "other": "Não resultou. Tente novamente dentro de momentos."
     }
   },
   "app": {
@@ -235,7 +244,9 @@
       "not_set": "Por definir",
       "plate_hint": "Usado quando a app mostra como carregar a barra.",
       "plate_20": "Azul, 20 kg",
-      "plate_25": "Vermelho, 25 kg"
+      "plate_25": "Vermelho, 25 kg",
+      "error": "Não foi possível carregar os seus dados. Verifique a ligação e tente novamente.",
+      "save_failed": "Não foi guardado. Verifique a ligação e tente novamente."
     },
     "milestones": {
       "title": "Recordes",
@@ -383,6 +394,9 @@
       "accept": "Aceitar",
       "decline": "Recusar",
       "undo": "Anular",
+      "undo_ask": "Anular esta alteração ao plano?",
+      "undo_yes": "Anular",
+      "undo_no": "Manter",
       "whole_plan": "Todo o plano",
       "evidence": "Com base em {{text}}",
       "failed": "Não foi guardado. Nada foi alterado. Tente novamente.",

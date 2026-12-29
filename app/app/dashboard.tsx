@@ -146,6 +146,33 @@ export default function Today() {
             ) : null}
 
             <Board>
+            {plan ? (
+                <Section boxed title={t("app.today.session")} action={<TextLink label={t("app.today.open_plan")} onPress={() => open("/app/program-calendar")} />}>
+                    {todaySessions.length ? todaySessions.map((session) => {
+                        const done = isDone(session.status);
+                        return (
+                            <View key={session.id} style={{ marginTop: 6 }}>
+                                <Pressable accessibilityRole="button" onPress={() => openWorkout(session.id)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
+                                    <SessionMark mode={session.mode} done={done} />
+                                    <View style={{ flex: 1 }}>
+                                        <Text style={[type.heading, { color: colors.text }]}>{session.title}</Text>
+                                        <Text style={[type.small, { color: colors.secondaryText }]}>{session.status === "planned" ? summarize(session, false) : t(`app.plan.status.${session.status}`)}</Text>
+                                        {waitingIds.has(session.id) ? waitingMark : null}
+                                    </View>
+                                    <Ionicons name="chevron-forward" size={18} color={colors.secondaryText} />
+                                </Pressable>
+                                <SessionPrescription session={session} />
+                            </View>
+                        );
+                    }) : (
+                        <View style={styles.row}>
+                            <Ionicons name="bed" size={26} color={colors.text} />
+                            <Text style={[type.heading, { color: colors.text }]}>{t("app.today.rest")}</Text>
+                        </View>
+                    )}
+                </Section>
+            ) : null}
+
             {challenge ? (
                 <Panel>
                     <View style={styles.challenge}>
@@ -162,33 +189,6 @@ export default function Today() {
                     {challenge.goals.map((goal) => <GoalDetail key={goal.id} goal={goal} />)}
                 </Panel>
             ) : plan ? <Panel><Text style={[type.strong, { color: colors.text }]}>{t("app.today.no_challenge")}</Text></Panel> : null}
-
-            {plan ? (
-                <Section boxed title={t("app.today.session")} action={<TextLink label={t("app.today.open_plan")} onPress={() => open("/app/program-calendar")} />}>
-                    {todaySessions.length ? todaySessions.map((session) => {
-                        const done = isDone(session.status);
-                        return (
-                            <View key={session.id} style={{ marginTop: 6 }}>
-                                <Pressable accessibilityRole="button" onPress={() => openWorkout(session.id)} style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}>
-                                    <SessionMark mode={session.mode} done={done} />
-                                    <View style={{ flex: 1 }}>
-                                        <Text style={[type.heading, { color: colors.text }]}>{session.title}</Text>
-                                        <Text style={[type.small, { color: colors.secondaryText }]}>{session.status === "planned" ? summarize(session) : t(`app.plan.status.${session.status}`)}</Text>
-                                        {waitingIds.has(session.id) ? waitingMark : null}
-                                    </View>
-                                    <Ionicons name="chevron-forward" size={18} color={colors.secondaryText} />
-                                </Pressable>
-                                <SessionPrescription session={session} />
-                            </View>
-                        );
-                    }) : (
-                        <View style={styles.row}>
-                            <Ionicons name="bed" size={26} color={colors.text} />
-                            <Text style={[type.heading, { color: colors.text }]}>{t("app.today.rest")}</Text>
-                        </View>
-                    )}
-                </Section>
-            ) : null}
 
             {planned.length ? (
                 <Section column="right" title={t("app.today.week")} action={<Text style={[type.count, { color: colors.text }]}>{planned.filter((session) => isDone(session.status)).length} / {planned.length}</Text>}>

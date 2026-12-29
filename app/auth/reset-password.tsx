@@ -4,6 +4,7 @@ import { AuthPage } from "../../components/auth-page";
 import { Form } from "../../components/form";
 import { Button, Field } from "../../components/ui";
 import { useTranslation } from "react-i18next";
+import { authErrorKey } from "../../lib/auth-error";
 import { supabase } from "../../lib/supabase";
 import { validatePassword } from "../../lib/validation";
 
@@ -32,13 +33,13 @@ export default function ResetPassword() {
         setLoading(false);
 
         if (updateError) {
-            setError(updateError.message);
+            setError(t(authErrorKey(updateError)));
             return;
         }
 
         const { error: signOutError } = await supabase.auth.signOut();
         if (signOutError) {
-            setError(signOutError.message);
+            setError(t(authErrorKey(signOutError)));
             return;
         }
 

@@ -5,6 +5,7 @@ import { Form } from "../../components/form";
 import { Button, Field } from "../../components/ui";
 import * as Linking from "expo-linking";
 import { useTranslation } from "react-i18next";
+import { authErrorKey } from "../../lib/auth-error";
 import { supabase } from "../../lib/supabase";
 import { isValidEmail } from "../../lib/validation";
 
@@ -31,7 +32,7 @@ export default function ForgotPassword() {
         });
 
         setLoading(false);
-        if (error) setError(error.message);
+        if (error) setError(t(authErrorKey(error)));
         else setSuccess(true);
     }
 

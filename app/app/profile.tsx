@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Image, Platform, StyleSheet, Text, View } from "react-native";
 import { SessionMark } from "../../components/glance";
-import { Button, Choices, Field, Loading, Row, Screen, Section, TextLink, type } from "../../components/ui";
+import { Button, Choices, Field, Loading, Notice, Row, Screen, Section, TextLink, type } from "../../components/ui";
+import { pickLanguage, type Language } from "../../lib/i18n";
 import { canInvite } from "../../lib/invites";
 import { usePreferences } from "../../lib/preferences";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { useTheme } from "../../lib/theme";
 import { formatDateInput, validateDob, validateFullName } from "../../lib/validation";
 
@@ -20,6 +21,7 @@ export default function Profile() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [editing, setEditing] = useState(false);
+    const [failed, setFailed] = useState(false);
     const [error, setError] = useState("");
     const [fullName, setFullName] = useState("");
     const [dob, setDob] = useState("");
@@ -34,16 +36,14 @@ export default function Profile() {
 
     async function loadProfile() {
         setLoading(true);
+        setFailed(false);
         try {
-            const { data: { user } } = await supabase.auth.getUser();
+            const user = await currentUser();
             if (!user) return;
             setEmail(user.email ?? "");
             
-            const profileRes = await supabase.from("profiles").select("*").eq("id", user.id).single();
-            if (profileRes.error && profileRes.error.code !== "PGRST116") {
-                console.error("Profile load error:", profileRes.error);
-                setError(profileRes.error.message);
-            }
+            const profileRes = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+            if (profileRes.error) throw profileRes.error;
 
             if (profileRes.data) {
                 setFullName(profileRes.data.full_name ?? "");
@@ -51,27 +51,16 @@ export default function Profile() {
                 setBodyweight(profileRes.data.bodyweight?.toString() ?? "");
                 setGender(profileRes.data.gender ?? "other");
                 setAvatar(profileRes.data.avatar_url ?? null);
-                
-                if (profileRes.data.language && profileRes.data.language !== i18n.language) {
-                    i18n.changeLanguage(profileRes.data.language);
-                }
             }
         } catch (e: any) {
             console.error("Load Profile failed:", e);
-            setError(e.message);
+            setFailed(true);
         } finally {
             setLoading(false);
         }
     }
 
-    async function updateLanguage(lang: string) {
-        if (i18n.language === lang) return;
-        i18n.changeLanguage(lang);
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-            await supabase.from("profiles").update({ language: lang }).eq("id", user.id);
-        }
-    }
+    const updateLanguage = async (language: Language) => pickLanguage(language, (await currentUser())?.id);
 
     async function pickImage(source: "camera" | "gallery") {
         let result;
@@ -148,7 +137,7 @@ export default function Profile() {
 
             if (updateError) {
                 console.error("Profile update error:", updateError);
-                setError(updateError.message);
+                setError(t("app.profile.save_failed"));
             } else { 
                 setAvatar(avatarUrl); 
                 setEditing(false); 
@@ -156,7 +145,7 @@ export default function Profile() {
             }
         } catch (e: any) {
             console.error("Save Profile failed:", e);
-            setError(e.message);
+            setError(t("app.profile.save_failed"));
         } finally {
             setSaving(false);
         }
@@ -174,8 +163,8 @@ export default function Profile() {
         <Screen title={fullName || t("app.profile.title")} back action={avatar ? <Image source={{ uri: avatar }} style={styles.avatar} /> : null}>
             <Text style={[type.body, { color: colors.secondaryText }]}>{email}</Text>
 
-            <Section title={t("app.profile.personalInfo")} action={editing ? null : <TextLink label={t("app.profile.edit")} onPress={() => setEditing(true)} />}>
-                {editing ? (
+            <Section title={t("app.profile.personalInfo")} action={editing || failed ? null : <TextLink label={t("app.profile.edit")} onPress={() => setEditing(true)} />}>
+                {failed ? <Notice text={t("app.profile.error")} action={t("app.plan.retry")} onAction={loadProfile} /> : editing ? (
                     <>
                         <View style={{ alignItems: "flex-start" }}><Button label={t("app.profile.changePhoto")} kind="quiet" onPress={showImagePicker} /></View>
                         <Field label={t("app.profile.name")} value={fullName} onChangeText={setFullName} autoComplete="name" />
