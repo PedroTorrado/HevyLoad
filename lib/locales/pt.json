@@ -19,7 +19,7 @@
       "title": "Treine para o próximo teste",
       "subtitle": "O HevyLoad transforma os seus treinos num plano com metas datadas e mostra o que falta.",
       "signin": "Entrar",
-      "signup": "Criar conta"
+      "invited": "É novo aqui? Peça um convite à pessoa que gere o HevyLoad."
     },
     "signin": {
       "title": "Bem-vindo de volta",
@@ -28,8 +28,6 @@
       "password": "Palavra-passe",
       "forgot": "Esqueceu-se da palavra-passe?",
       "action": "Entrar",
-      "footer": "Não tem uma conta?",
-      "footerAction": "Criar uma",
       "invalidEmail": "Introduza um e-mail como nome@exemplo.com."
     },
     "signup": {
@@ -43,7 +41,16 @@
       "footer": "Já tem uma conta?",
       "footerAction": "Entrar",
       "cameraPermissionError": "É necessária permissão para a câmara.",
-      "photo": "Adicionar foto"
+      "photo": "Adicionar foto",
+      "checking": "A verificar o convite…",
+      "invite_title": "Precisa de um convite",
+      "invite_text": "Esta página só abre com uma ligação de convite que ainda não tenha sido usada nem tenha expirado. Peça uma nova à pessoa que gere o HevyLoad.",
+      "failed_title": "Não foi possível verificar o convite",
+      "failed_text": "Verifique a ligação à internet e abra o convite novamente.",
+      "refused_invite": "Este convite já foi usado ou expirou. Peça um novo.",
+      "refused_email": "Este e-mail não pode ser usado. Pode já ter uma conta, por isso experimente entrar.",
+      "refused_password": "Esta palavra-passe é demasiado fácil de adivinhar ou demasiado longa. Escolha outra.",
+      "refused_failed": "A conta não foi criada. Tente novamente dentro de momentos."
     },
     "forgot_password": {
       "title": "Redefinir a palavra-passe",
@@ -61,7 +68,26 @@
       "success": "A palavra-passe foi atualizada. Entre com a nova."
     },
     "passwordMismatch": "As palavras-passe não coincidem.",
-    "passwordUpdated": "Palavra-passe atualizada com sucesso."
+    "passwordUpdated": "Palavra-passe atualizada com sucesso.",
+    "consent": {
+      "title": "Ligar o Claude ao HevyLoad",
+      "signin": "Entre no HevyLoad para continuar.",
+      "intro": "Entrou como {{email}}.",
+      "read": "O Claude vai poder ler o seu plano, objetivos, treinos, corridas, peso corporal e, se usar o Garmin, o seu sono e frequência cardíaca.",
+      "save": "O Claude pode guardar aqui os seus treinos do Hevy e ir buscar os seus dados do Garmin quando pedir uma atualização. O HevyLoad associa-os ao plano e pode ajustar as próximas sessões, o que pode anular.",
+      "suggest": "O Claude pode sugerir alterações ao seu plano. Aceita ou recusa cada uma no HevyLoad.",
+      "leaves": "O que o Claude lê vai para a sua conta Claude e segue as definições de privacidade dessa conta.",
+      "stop": "Pode desligar o Claude a qualquer momento no Perfil.",
+      "warning": "Continue apenas se acabou de iniciar este pedido no Claude.",
+      "allow": "Ligar",
+      "deny": "Não ligar",
+      "switch": "Usar outra conta HevyLoad",
+      "home": "Ir para o HevyLoad",
+      "expired_title": "Este pedido não pode ser usado",
+      "expired": "O tempo pode ter acabado. Volte ao Claude e ligue o HevyLoad novamente.",
+      "refused_title": "Não foi ligado",
+      "refused": "Este pedido não veio do Claude, por isso o HevyLoad parou-o. Nada foi partilhado."
+    }
   },
   "app": {
     "dashboard": {
@@ -131,15 +157,10 @@
       "previous": "Mês anterior",
       "next": "Mês seguinte",
       "no_workouts": "Nenhum treino neste mês.",
-      "summary_one": "{{count}} treino com {{sets}}.",
-      "summary_many": "{{count}} treinos com {{sets}}.",
-      "summary_other": "{{count}} treinos com {{sets}}.",
-      "before_zero": "Nenhum no mês anterior.",
-      "before_one": "{{count}} treino no mês anterior.",
-      "before_many": "{{count}} treinos no mês anterior.",
-      "before_other": "{{count}} treinos no mês anterior.",
-      "share": "{{count}} séries, {{percent}}%",
-      "error": "Não foi possível carregar este mês. Verifique a ligação e tente novamente."
+      "error": "Não foi possível carregar este mês. Verifique a ligação e tente novamente.",
+      "list": "Treinos",
+      "compared": "As setas comparam com {{month}}.",
+      "compared_part": "As setas comparam com os primeiros {{day}} dias de {{month}}."
     },
     "workout": {
       "not_found": "Este treino já não existe.",
@@ -223,7 +244,6 @@
       "countdown_many": "{{count}} dias para {{event}}",
       "countdown_other": "{{count}} dias para {{event}}",
       "week_of": "Semana {{week}} de {{weeks}}",
-      "week_summary": "Semana {{week}} de {{weeks}}, com {{done}} de {{due}} sessões feitas até agora. As semanas mais altas têm um teste.",
       "today": "Hoje",
       "in_days_one": "daqui a {{count}} dia",
       "in_days_many": "daqui a {{count}} dias",
@@ -243,7 +263,22 @@
       "no_plan": "Os objetivos vêm do seu plano de treino. Importe um para ver aqui as metas.",
       "open_calendar": "Abrir plano",
       "error": "Não foi possível carregar os objetivos. Verifique a ligação e tente novamente.",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "days_one": "dia",
+      "days_many": "dias",
+      "days_other": "dias",
+      "week": "Semana",
+      "sessions": "Sessões feitas",
+      "targets": "Objetivos atingidos",
+      "all": "Todos os objetivos",
+      "weeks_hint": "Cada barra é uma semana do plano. As semanas mais altas têm um teste. As sessões feitas contam as previstas até agora.",
+      "short": {
+        "achieved": "Atingido",
+        "ahead": "Adiantado",
+        "on_track": "No caminho certo",
+        "in_progress": "Agora",
+        "behind": "Atrasado"
+      }
     },
     "suggestions": {
       "eyebrow": "PLANEADOR DE TREINO",
@@ -298,20 +333,18 @@
       "goals": "Objetivos",
       "history": "Histórico",
       "progress": "Progresso",
-      "back": "Voltar"
+      "back": "Voltar",
+      "health": "Saúde",
+      "year": "Ano"
     },
     "today": {
-      "challenge_today": "{{goal}} é hoje",
-      "challenge_one": "{{goal}} daqui a {{count}} dia",
-      "challenge_many": "{{goal}} daqui a {{count}} dias",
-      "challenge_other": "{{goal}} daqui a {{count}} dias",
       "no_challenge": "Nenhum teste marcado",
       "waiting_one": "O Claude tem {{count}} sugestão para si",
       "waiting_many": "O Claude tem {{count}} sugestões para si",
       "waiting_other": "O Claude tem {{count}} sugestões para si",
       "review": "Rever",
       "session": "Sessão de hoje",
-      "rest": "Nada planeado para hoje. Descansar também conta.",
+      "rest": "Dia de descanso",
       "next": "A seguir",
       "open_plan": "Abrir plano",
       "recent": "Últimos treinos",
@@ -324,7 +357,13 @@
       "error": "Não foi possível carregar o dia. Verifique a ligação e tente novamente.",
       "sets_one": "{{count}} série",
       "sets_many": "{{count}} séries",
-      "sets_other": "{{count}} séries"
+      "sets_other": "{{count}} séries",
+      "next_test": "Próximo teste",
+      "week": "Esta semana",
+      "week_workouts": "Treinos esta semana",
+      "week_time": "Tempo esta semana",
+      "week_lifted": "Levantado esta semana",
+      "week_ran": "Corrida esta semana"
     },
     "plan": {
       "title": "Plano",
@@ -332,8 +371,6 @@
       "from_claude": "Claude",
       "from_rule": "Regra do plano",
       "from_user": "Você",
-      "none": "Nada à espera da sua decisão.",
-      "none_hint": "Depois de um treino, peça ao Claude para atualizar o plano. As novas sugestões aparecem aqui para aceitar ou recusar.",
       "copy": "Copiar o pedido para o Claude",
       "copied": "Copiado. Cole-o no Claude.",
       "request": "Atualiza o meu plano no HevyLoad. Lê os meus últimos treinos no Hevy e as corridas que carreguei, associa-os ao plano e verifica os meus objetivos. Se algo deve mudar, adiciona-o como sugestão na aplicação, com o motivo e os dados, para eu aceitar ou recusar.",
@@ -372,7 +409,8 @@
         "notes": "Nota",
         "warmup": "Aquecimento",
         "cooldown": "Retorno à calma",
-        "exercise": "Exercício"
+        "exercise": "Exercício",
+        "steps": "Etapas"
       },
       "removed": "Removido",
       "warmup": "Aquecimento",
@@ -383,8 +421,6 @@
       "mark_done": "Marcar como feito",
       "skip": "Saltar",
       "reset": "Voltar a planeado",
-      "show": "Mostrar detalhes",
-      "hide": "Esconder detalhes",
       "changes": "O que mudou",
       "state": {
         "applied": "Aplicado",
@@ -396,7 +432,25 @@
       "no_plan_hint": "Peça ao Claude para escrever o seu plano de treino e importe o ficheiro aqui.",
       "file": "Ficheiro do plano",
       "error": "Não foi possível carregar o plano. Verifique a ligação e tente novamente.",
-      "retry": "Tentar novamente"
+      "retry": "Tentar novamente",
+      "more": "Mostrar mais",
+      "less": "Mostrar menos",
+      "around": "Aquecimento e retorno à calma",
+      "mixed": "Misto",
+      "test": "Teste",
+      "done": "Sessões feitas",
+      "planned_time": "Tempo previsto",
+      "planned_run": "Corrida prevista",
+      "count_one": "{{count}} sessão",
+      "count_many": "{{count}} sessões",
+      "count_other": "{{count}} sessões",
+      "bars_hint": "Cada barra é uma semana do plano. Quanto mais alta, mais tempo de treino está previsto. Toque numa para ver essa semana.",
+      "bars_hint_count": "Cada barra é uma semana do plano. Quanto mais alta, mais sessões estão previstas. Toque numa para ver essa semana.",
+      "what": "O que fazer",
+      "session_missing": "Este treino já não está no seu plano.",
+      "next_suggestion_one": "Mais {{count}} sugestão",
+      "next_suggestion_many": "Mais {{count}} sugestões, a seguir",
+      "next_suggestion_other": "Mais {{count}} sugestões, a seguir"
     },
     "plan_file": {
       "title": "Ficheiro do plano",
@@ -426,13 +480,9 @@
     },
     "progress": {
       "last_year": "Últimos 12 meses",
-      "lifts": "Melhor carga de cada mês",
       "squat": "Agachamento",
       "bench": "Supino",
       "deadlift": "Peso morto",
-      "not_trained": "Sem séries",
-      "lifts_hint": "Máximo estimado a partir de séries até 10 repetições.",
-      "next_target": "Próxima meta: {{goal}}, {{target}} a {{date}}.",
       "months": "Mês a mês",
       "workouts": "Treinos",
       "tonnes": "Peso levantado",
@@ -444,37 +494,31 @@
       "count_records_one": "{{count}} recorde",
       "count_records_many": "{{count}} recordes",
       "count_records_other": "{{count}} recordes",
-      "dots": "DOTS ao longo do tempo",
       "dots_chart_one": "Pontos DOTS ao longo do tempo, {{count}} mês",
       "dots_chart_many": "Pontos DOTS ao longo do tempo, {{count}} meses",
       "dots_chart_other": "Pontos DOTS ao longo do tempo, {{count}} meses",
-      "dots_pick": "Escolha um mês no gráfico para o comparar com o mais recente. Cargas e peso corporal em kg.",
       "dots_hint": "O DOTS pontua as suas cargas em relação ao peso corporal. Cada mês usa o melhor agachamento, supino e peso morto estimados. Os meses sem um dos levantamentos, ou sem uma pesagem a menos de um mês, ficam de fora.",
-      "change": "Diferença",
       "weight": "Peso corporal",
       "weight_chart_one": "Peso corporal ao longo do tempo, {{count}} pesagem",
       "weight_chart_many": "Peso corporal ao longo do tempo, {{count}} pesagens",
       "weight_chart_other": "Peso corporal ao longo do tempo, {{count}} pesagens",
       "no_weight": "Nenhuma pesagem neste período.",
       "days": "Todos os dias de treino",
-      "pick_day": "Escolha um dia colorido para ver o que fez.",
-      "slower_runs": "Corridas mais lentas",
-      "faster_runs": "Mais rápidas",
-      "total": "Total dos três levantamentos",
-      "total_hint": "O melhor máximo estimado de cada levantamento, em todo o histórico.",
-      "sum": "Total",
-      "ratio": "{{ratio}} vezes o peso corporal",
+      "total": "Melhor total de sempre nos três levantamentos",
       "muscles": "Para onde foram as séries",
       "exercises": "Exercícios mais treinados",
       "all_records": "Ver todos os recordes",
       "empty": "Adicione o primeiro treino para ver aqui o progresso.",
-      "error": "Não foi possível carregar o progresso. Verifique a ligação e tente novamente."
+      "error": "Não foi possível carregar o progresso. Verifique a ligação e tente novamente.",
+      "times": "o seu peso",
+      "goal": "objetivo {{target}} até {{date}}",
+      "since": "em comparação com {{date}}"
     },
     "garmin": {
       "section": "Apps ligadas",
       "title": "Garmin",
-      "row": "Traga as suas corridas",
-      "intro": "Entre uma vez e as suas corridas do Garmin chegam quando pedir ao Claude para atualizar.",
+      "row": "Traga as suas corridas e a recuperação",
+      "intro": "Entre uma vez e as suas corridas, o sono e a frequência cardíaca do Garmin chegam quando abrir o HevyLoad.",
       "intro_daily": "Entre uma vez e as suas corridas do Garmin chegam todos os dias.",
       "privacy": "A palavra-passe passa pelo servidor do HevyLoad até ao Garmin e não é guardada. O servidor guarda apenas uma chave de acesso encriptada.",
       "email": "E-mail do Garmin",
@@ -486,11 +530,11 @@
       "confirm": "Confirmar",
       "restart": "Recomeçar",
       "connected": "O Garmin está ligado.",
-      "connected_hint": "Depois de uma corrida, sincronize o relógio e peça ao Claude para atualizar.",
+      "connected_hint": "Depois de uma corrida ou de uma noite de sono, sincronize o relógio e abra o HevyLoad.",
       "connected_hint_daily": "As corridas novas chegam uma vez por dia, depois de o relógio sincronizar.",
       "disconnect": "Desligar o Garmin",
-      "disconnect_hint": "Remove a sua chave de acesso do servidor. As corridas já guardadas ficam.",
-      "unavailable": "Não é possível contactar o Garmin a partir deste endereço neste momento.",
+      "disconnect_hint": "Remove a sua chave de acesso do servidor. O que já foi guardado fica. Pode apagar os dados de saúde na página Saúde.",
+      "unavailable": "O servidor que liga ao Garmin está desligado ou sem internet. Tente novamente mais tarde.",
       "open": "Abrir o endereço principal",
       "retry": "Tentar novamente",
       "error": {
@@ -501,6 +545,340 @@
         "forbidden": "O Garmin ainda não está ativo para esta conta. Peça a quem gere o HevyLoad para o adicionar.",
         "failed": "Não foi possível contactar o Garmin. Tente novamente daqui a alguns minutos.",
         "renew": "O Garmin terminou a sua sessão. Volte a entrar para continuar a receber as corridas."
+      }
+    },
+    "claude": {
+      "title": "Claude",
+      "row": "Pergunte sobre o seu treino e receba sugestões",
+      "intro": "Ligue o HevyLoad à sua própria conta Claude. O Claude pode então ler os seus treinos e a recuperação, trazer os seus dados do Hevy e do Garmin e sugerir alterações ao plano, que aceita ou recusa aqui.",
+      "connect": "Como ligar",
+      "steps": "No Claude, abra as Definições e depois os Conectores, e adicione um conector personalizado com este endereço. Depois entre no HevyLoad e aprove. Para trazer os treinos, ligue também o Hevy no Claude e peça ao Claude para atualizar o HevyLoad.",
+      "access": "Ligado agora",
+      "none": "Ainda não há nada ligado.",
+      "since": "Ligado em {{date}}",
+      "failed": "O HevyLoad não conseguiu verificar o que está ligado. Tente novamente mais tarde.",
+      "disconnect": "Desligar",
+      "disconnect_hint": "O Claude perde logo o acesso. O que já leu fica nas suas conversas do Claude."
+    },
+    "recovery": {
+      "title": "Saúde",
+      "open": "Ver todos os dados",
+      "intro": "Veja o seu sono, frequência cardíaca, energia, stress, passos e forma ao longo do tempo, ao lado dos seus treinos. Tudo vem do seu relógio Garmin.",
+      "privacy": "São dados de saúde. Ficam guardados na sua conta HevyLoad, e a aplicação não os mostra a mais ninguém. Se ligar o Claude, ele também os pode ler.",
+      "start": "Obter os meus dados do Garmin",
+      "updating": "A ler o Garmin",
+      "connect": "Ligar o Garmin",
+      "state": {
+        "learning": "A conhecer os seus valores",
+        "usual": "Recuperação normal",
+        "watch": "Um sinal a vigiar",
+        "easier": "Hoje, vá com mais calma"
+      },
+      "why": {
+        "learning": "Depois de uma semana a dormir com o relógio, esta página compara cada dia com o que é normal para si.",
+        "usual": "Os valores da última noite são normais para si. Treine como planeado."
+      },
+      "sign": {
+        "short_sleep": "Teve uma noite curta.",
+        "high_heart": "A sua frequência cardíaca em repouso está mais alta do que o normal.",
+        "low_battery": "A sua Body Battery ficou baixa."
+      },
+      "no_today": "Sincronize o relógio e toque em Atualizar. O dia mais recente aqui é {{date}}.",
+      "none_today": "Ainda sem dados da última noite",
+      "guide": "Uma orientação geral a partir do relógio, não um conselho médico. Dor ou doença contam mais do que estes números.",
+      "usual": "Normal: {{value}}",
+      "range_28": "4 semanas",
+      "range_90": "3 meses",
+      "chart_one": "{{measure}} ao longo do tempo, {{count}} dia",
+      "chart_many": "{{measure}} ao longo do tempo, {{count}} dias",
+      "chart_other": "{{measure}} ao longo do tempo, {{count}} dias",
+      "no_values": "Sem valores neste período.",
+      "hint": {
+        "sleep": "Horas de sono, no dia em que acordou. A linha tracejada é a sua média. A maioria dos adultos precisa de 7 a 9 horas, e mais em semanas de treino forte.",
+        "resting_hr": "Mais baixa costuma significar melhor forma ou mais descanso. Uma subida de 5 ou mais acima do normal pode indicar cansaço, calor, álcool ou doença.",
+        "battery": "A pontuação de energia do Garmin, de 0 a 100. Cada barra vai do ponto mais baixo ao mais alto do dia. Um topo alto significa que recuperou bem durante a noite.",
+        "stress": "A média do dia segundo o Garmin, de 0 a 100, a partir da frequência cardíaca. Mais baixo é mais calmo. A linha tracejada é a sua média.",
+        "vo2max": "A estimativa do Garmin para a sua forma na corrida. Mais alto é melhor. Muda devagar, por isso olhe para meses e não para dias.",
+        "steps": "A linha tracejada é a sua média. O dia de hoje só entra nela quando acabar.",
+        "active_minutes": "Minutos de movimento moderado, em que cada minuto intenso conta a dobrar, como no Garmin. A linha tracejada é a sua média.",
+        "active_kcal": "A estimativa da Garmin para a energia gasta em movimento, além da que o corpo gasta em repouso.",
+        "breaths": "Respirações por minuto durante o sono. Normalmente mantém-se muito estável."
+      },
+      "runs": "A intensidade das suas corridas",
+      "runs_hint": "Leve são as zonas cardíacas 1 e 2, moderado é a zona 3, forte são as zonas 4 e 5. As zonas vêm do Garmin: se as corridas leves parecerem fortes, confirme lá a sua frequência máxima.",
+      "easy": "Leve {{percent}}%",
+      "steady": "moderado {{percent}}%",
+      "hard": "forte {{percent}}%",
+      "delete": "Apagar dados de saúde",
+      "delete_hint": "Apaga definitivamente do HevyLoad todos os dias de dados de saúde. Os treinos ficam, tal como tudo o que está no Garmin.",
+      "delete_confirm": "Apagar definitivamente",
+      "keep": "Manter",
+      "note": {
+        "adjusted": "Chegou uma corrida nova e as regras do plano mudaram uma sessão futura. Pode anular a alteração no plano.",
+        "disconnected": "O Garmin ainda não está ligado.",
+        "not_deleted": "Não foi possível apagar os dados. Tente novamente."
+      },
+      "error": "Não foi possível carregar os dados de saúde. Verifique a ligação e tente novamente.",
+      "refresh": "Atualizar",
+      "updated": "Atualizado: {{time}}",
+      "advice": {
+        "usual": "Faça-o como planeado.",
+        "learning": "Faça-o como planeado e guie-se pelo que sente.",
+        "watch": "Comece como planeado, mas aqueça durante mais tempo. Se custar mais do que devia, faça menos.",
+        "easier": "Torne-o mais leve: ritmo fácil, menos séries ou menos peso. Também pode passá-lo para amanhã."
+      },
+      "advice_rest": {
+        "usual": "Nada planeado para hoje. Descanse ou mexa-se um pouco, se quiser.",
+        "learning": "Nada planeado para hoje. Descanse ou mexa-se um pouco, se quiser.",
+        "watch": "Nada planeado para hoje. Descansar é a escolha certa.",
+        "easier": "Nada planeado para hoje. Descanse e tente deitar-se cedo."
+      },
+      "numbers_hint": "Cada linha vai do seu valor mais baixo ao mais alto das últimas 4 semanas. O traço fino é o seu normal, o ponto é hoje.",
+      "meaning": {
+        "sleep": {
+          "more": "Mais do que o normal. Dormir mais ajuda os músculos a recuperar.",
+          "same": "Perto do que é normal para si.",
+          "less": "Menos do que o normal. As sessões fortes podem custar mais hoje."
+        },
+        "resting_hr": {
+          "more": "Mais alta do que o normal. O corpo pode ainda estar a recuperar. Calor, álcool, stress ou doença também podem causar isto.",
+          "same": "Perto do normal, o que é bom sinal.",
+          "less": "Mais baixa do que o normal, o que costuma indicar que descansou bem."
+        },
+        "battery": {
+          "more": "Mais alta do que o normal. Começou o dia com bastante energia.",
+          "same": "Perto do normal.",
+          "less": "Mais baixa do que o normal. Começou o dia com menos energia do que costuma ter."
+        }
+      },
+      "sync_first": "Sincronize o relógio e depois atualize.",
+      "invite": "Veja, a partir do seu relógio Garmin, se descansou o suficiente e se deve treinar forte ou com mais calma.",
+      "why_today": "Porquê?",
+      "less": "Mostrar menos",
+      "range_7": "7 dias",
+      "from_to": "{{low}} a {{high}}",
+      "stat": {
+        "sleep": "Sono",
+        "resting_hr": "Frequência em repouso",
+        "battery": "Body Battery",
+        "stress": "Stress",
+        "vo2max": "VO2 máx.",
+        "steps": "Passos",
+        "active_minutes": "Minutos ativos",
+        "active_kcal": "Calorias ativas",
+        "breaths": "Respirações por minuto a dormir"
+      },
+      "usual_night": "Noite habitual",
+      "patterns": "Padrões",
+      "patterns_hint_one": "Médias de {{count}} dia até agora. Com poucos dias, o acaso pesa muito: veja-as como pistas.",
+      "patterns_hint_many": "Médias dos {{count}} dias até agora. Com poucos dias, o acaso pesa muito: veja-as como pistas.",
+      "patterns_hint_other": "Médias dos {{count}} dias até agora. Com poucos dias, o acaso pesa muito: veja-as como pistas.",
+      "days_one": "{{count}} dia",
+      "days_many": "{{count}} dias",
+      "days_other": "{{count}} dias",
+      "after_training": "Na manhã depois de treinar",
+      "trained": "Treinou",
+      "rested": "Não treinou",
+      "after_late": "Depois de adormecer tarde",
+      "late": "Tarde",
+      "not_late": "A horas",
+      "short": {
+        "sleep": "Sono",
+        "resting_hr": "Coração",
+        "battery": "Body Battery"
+      },
+      "lowest": "Mínimo",
+      "average": "Média",
+      "highest": "Máximo",
+      "nights": "As suas noites",
+      "long_night": "7 h ou mais",
+      "short_night": "Menos de 7 h",
+      "week_active": "Ativo esta semana",
+      "week_active_hint": "Os últimos 7 dias, em que cada minuto intenso conta a dobrar. A recomendação geral para adultos é de pelo menos 150 minutos por semana. A musculação costuma contar pouco aqui.",
+      "effort": {
+        "easy": "Fácil",
+        "steady": "Moderado",
+        "hard": "Intenso"
+      },
+      "usual_mark": "O seu normal"
+    },
+    "year": {
+      "title": "O seu ano",
+      "open": "Ver o seu ano",
+      "training": "Tempo de treino",
+      "lifted": "Peso levantado",
+      "ran": "Corrida",
+      "other": "Força",
+      "run": "Corrida",
+      "streak": "seguidos",
+      "best_week": "Maior semana",
+      "longest": "Treino mais longo",
+      "longest_run": "Corrida mais longa",
+      "weekday": "Dias em que treina",
+      "workouts_one": "treino",
+      "workouts_many": "treinos",
+      "workouts_other": "treinos",
+      "versus": "Face a {{year}}",
+      "earlier": "Ano anterior",
+      "later": "Ano seguinte"
+    },
+    "common": {
+      "explain": "Sobre: {{title}}"
+    },
+    "look": {
+      "title": "Ao seu gosto",
+      "row": "Cores, estilo dos números e marca de feito",
+      "hint": "Fica guardado neste dispositivo, por isso o telemóvel e o computador podem ter aspetos diferentes.",
+      "surprise": "Surpreenda-me",
+      "reset": "Voltar ao início",
+      "mode": "Claro ou escuro",
+      "palette": "Fundo",
+      "palettes": {
+        "slate": "Ardósia",
+        "sand": "Areia",
+        "plum": "Ameixa",
+        "moss": "Musgo",
+        "iron": "Ferro"
+      },
+      "sessions": "Cores das sessões",
+      "session_sets": {
+        "classic": "Clássico",
+        "dusk": "Crepúsculo",
+        "candy": "Doce",
+        "berry": "Amora"
+      },
+      "numbers": "Números",
+      "number_styles": {
+        "tall": "Alto",
+        "stencil": "Stencil",
+        "scoreboard": "Marcador",
+        "chalk": "Giz"
+      },
+      "done": "Marca de feito",
+      "done_marks": {
+        "tick": "Visto",
+        "star": "Estrela",
+        "flame": "Chama",
+        "bolt": "Raio",
+        "rocket": "Foguete",
+        "paw": "Pata"
+      },
+      "preview": "Um exemplo do seu aspeto",
+      "kinds": {
+        "other": "Força",
+        "run": "Corrida",
+        "mixed": "Misto"
+      }
+    },
+    "people": {
+      "title": "Pessoas",
+      "row": "Convidar alguém",
+      "row_detail": "Dê a outra pessoa a sua própria conta",
+      "intro": "Cada pessoa tem o seu plano, treinos e dados de saúde. A aplicação nunca mostra os dados de uma pessoa a outra.",
+      "new": "Convidar alguém",
+      "name": "Nome da pessoa",
+      "create": "Criar convite",
+      "ready": "Convite para {{name}}",
+      "once": "Serve para uma conta, durante 7 dias. Copie agora: não volta a ser mostrado.",
+      "share": "Partilhar",
+      "copy": "Copiar ligação",
+      "copied": "Copiado",
+      "message": "Aqui está o seu convite para o HevyLoad: {{link}}",
+      "invited": "Convites",
+      "joined": "Entrou em {{date}}",
+      "waiting": "À espera, válido até {{date}}",
+      "expired": "O convite expirou",
+      "cancel": "Cancelar o convite de {{name}}",
+      "failed": "Não resultou. Tente novamente dentro de momentos.",
+      "not_allowed": "Só a pessoa que gere o HevyLoad pode convidar outras."
+    },
+    "send": {
+      "send": "Enviar para o Garmin",
+      "again": "Enviar novamente",
+      "ask": "Enviar isto para o seu Garmin, para {{date}}?",
+      "replaces": "Substitui a versão que enviou antes.",
+      "yes": "Sim, enviar",
+      "sending": "A enviar para o Garmin",
+      "cancel": "Cancelar",
+      "sent": "No seu calendário Garmin. Sincronize o relógio para o receber.",
+      "changed": "Esta corrida mudou depois de a enviar. O Garmin ainda tem a versão anterior.",
+      "outdated": "As etapas não correspondem ao novo ritmo, tempo ou distância desta corrida. Peça ao Claude para as atualizar antes de a enviar para o Garmin.",
+      "result": {
+        "old_left": "Não foi possível apagar a versão anterior. Pode apagá-la no Garmin Connect.",
+        "disconnected": "O Garmin não está ligado. Ligue-o no seu Perfil e tente novamente.",
+        "unavailable": "O servidor que liga ao Garmin não respondeu. Veja no Garmin Connect se chegou antes de tentar novamente.",
+        "forbidden": "O Garmin ainda não está ativo para esta conta.",
+        "changed": "Esta corrida mudou entretanto, por isso nada foi enviado. Recarregue a página e tente novamente.",
+        "renew": "O Garmin terminou a sua sessão. Inicie sessão novamente no seu Perfil.",
+        "wait": "O Garmin está a limitar os pedidos. Aguarde alguns minutos e tente novamente.",
+        "failed": "Não foi possível enviar para o Garmin. Tente novamente dentro de alguns minutos."
+      }
+    },
+    "run": {
+      "why": "Porque a faz",
+      "feel": "Como se deve sentir",
+      "after": "Depois",
+      "effort": "Esforço: cerca de {{effort}} em 10",
+      "strides": "As acelerações",
+      "strides_text": "Corridas curtas, rápidas e descontraídas para treinar a técnica. Não são sprints. Descanse bem entre elas.",
+      "lighter": "Uma semana mais leve",
+      "lighter_text": "Há menos para fazer de propósito, para o corpo recuperar das últimas semanas. Não acrescente nada.",
+      "place": "No seu treino",
+      "goal": "Objetivo: {{goal}} em {{time}} até {{date}}",
+      "now": "O seu tempo atual: {{time}}",
+      "towards": "A preparar",
+      "next_day": "No dia seguinte",
+      "again": "Próxima corrida deste tipo",
+      "next_test": "Próximo teste de corrida",
+      "type": {
+        "easy": {
+          "name": "Corrida leve",
+          "why": "Desenvolve a resistência, a base de todas as corridas mais rápidas. Também habitua os gémeos e os tendões à carga.",
+          "feel": "Consegue falar com frases completas. Se não conseguir, abrande.",
+          "after": "Deve acabar com energia, sem cansaço. Correr depressa demais aqui tira energia aos dias duros."
+        },
+        "run_walk": {
+          "name": "Corrida leve com caminhada",
+          "why": "Desenvolve a resistência enquanto as caminhadas mantêm o esforço baixo. Também dão pausas aos gémeos e aos tendões de Aquiles à medida que corre mais tempo.",
+          "feel": "Consegue falar com frases completas. Faça todas as caminhadas, mesmo que se sinta bem.",
+          "after": "Deve sentir que podia ter feito mais."
+        },
+        "long": {
+          "name": "Corrida longa leve",
+          "why": "Mais tempo a correr desenvolve a resistência e ajuda a manter o ritmo com as pernas cansadas.",
+          "feel": "Consegue falar com frases completas do início ao fim.",
+          "after": "Pode sentir as pernas pesadas. Coma, beba e durma bem."
+        },
+        "intervals": {
+          "name": "Intervalos",
+          "why": "As pausas permitem correr mais minutos rápidos do que conseguiria de uma só vez. Isso treina o corpo para usar mais oxigénio e torna o ritmo dos 3 km mais fácil de manter.",
+          "feel": "Duro mas controlado: só algumas palavras de cada vez. Faça o último tão rápido como o primeiro.",
+          "after": "É um dia duro. As pernas podem precisar de um ou dois dias antes do próximo."
+        },
+        "race_pace": {
+          "name": "Corrida a ritmo de prova",
+          "why": "Treina a velocidade exata que quer manter no dia, para as pernas e a respiração a conhecerem.",
+          "feel": "Duro mas fluido. Mantenha o ritmo e não vá mais depressa.",
+          "after": "É um dia duro. As pernas podem precisar de um ou dois dias antes do próximo."
+        },
+        "test": {
+          "name": "Corrida de teste",
+          "why": "Mostra a sua forma atual. Use o tempo para definir os ritmos das próximas corridas.",
+          "feel": "Comece com calma, sinta o esforço a meio e acabe sem nada de reserva.",
+          "after": "Descanse no dia seguinte. Um teste lento pode ser só um dia de cansaço."
+        },
+        "race": {
+          "name": "Prova",
+          "why": "É onde o treino se vê, e ensina a gerir o ritmo no meio de outras pessoas.",
+          "feel": "Contenha-se no início. Só deve ficar duro na segunda metade.",
+          "after": "Dê às pernas alguns dias leves."
+        },
+        "shakeout": {
+          "name": "Corrida de ativação",
+          "why": "Mantém as pernas soltas antes de um dia importante. Não serve para melhorar a forma.",
+          "feel": "Muito leve, e acaba antes de sentir que treinou.",
+          "after": "Deve sentir-se melhor do que quando começou."
+        }
       }
     }
   }

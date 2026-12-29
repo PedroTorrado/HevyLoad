@@ -1,11 +1,18 @@
 import { Session } from "@supabase/supabase-js";
+import { useFonts } from "expo-font";
 import { Stack, useRouter, useSegments } from "expo-router";
+import { DefaultTheme, ThemeProvider as NavigationTheme } from "@react-navigation/native";
 import { useEffect, useState } from "react";
+import { View } from "react-native";
 import "./../lib/i18n"; 
 import { supabase } from "../lib/supabase";
 import { StatusBar } from "expo-status-bar";
+import { NUMBER_STYLES } from "../lib/look";
 import { ThemeProvider, useTheme } from "../lib/theme";
 import { PreferencesProvider } from "../lib/preferences";
+
+/** Pages are see-through, so the one background drawn below shows behind all of them. */
+const SEE_THROUGH = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: "transparent" } };
 
 function RootLayoutNav() {
     const [session, setSession] = useState<Session | null>(null);
@@ -13,7 +20,7 @@ function RootLayoutNav() {
     const [isRecoverySession, setIsRecoverySession] = useState(false);
     const router = useRouter();
     const segments = useSegments();
-    const { isDark } = useTheme();
+    const { isDark, colors } = useTheme();
 
     useEffect(() => {
         const hasRecoveryHash = typeof window !== "undefined"
@@ -50,7 +57,7 @@ function RootLayoutNav() {
             router.replace("/app/dashboard");
         } else if (session && (firstSegment === "" || firstSegment === "index")) {
             router.replace("/app/dashboard");
-        } else if (!session && (inAppScreen || (firstSegment !== "" && firstSegment !== "auth"))) {
+        } else if (!session && (inAppScreen || !["", "auth", "oauth"].includes(firstSegment))) { // oauth/consent has its own sign-in
             router.replace("/auth/welcome");
         } else if (!session && firstSegment === "") {
             router.replace("/auth/welcome");
@@ -58,14 +65,18 @@ function RootLayoutNav() {
     }, [router, session, loading, segments, isRecoverySession]);
 
     return (
-        <>
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
             <StatusBar style={isDark ? "light" : "dark"} />
-            <Stack screenOptions={{ headerShown: false }} />
-        </>
+            <NavigationTheme value={SEE_THROUGH}>
+                <Stack screenOptions={{ headerShown: false }} />
+            </NavigationTheme>
+        </View>
     );
 }
 
 export default function RootLayout() {
+    // Until it arrives, numbers are drawn in the usual lettering.
+    useFonts({ [NUMBER_STYLES.tall.family]: NUMBER_STYLES.tall.file });
     return (
         <ThemeProvider>
             <PreferencesProvider>

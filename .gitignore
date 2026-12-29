@@ -6,6 +6,8 @@ node_modules/
 # Expo
 .expo/
 dist/
+dist-cloudflare/
+.wrangler/
 web-build/
 expo-env.d.ts
 
@@ -46,3 +48,4 @@ schema.sql
 
 # server package
 hevyload-server.tar.gz
+hevyload-garmin.tar.gz

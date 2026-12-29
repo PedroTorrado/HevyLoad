@@ -11,10 +11,16 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test supabase/tests/*.test.mjs",
     "build:web": "expo export --platform web",
-    "server:pack": "npm run build:web && node server/pack.js"
+    "server:pack": "npm run build:web && node server/pack.js",
+    "server:pack-home": "node server/home/pack.js",
+    "build:cloudflare": "node cloudflare/build.js"
   },
   "dependencies": {
     "@expo-google-fonts/alata": "^0.4.1",
+    "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@expo-google-fonts/big-shoulders-stencil": "^0.4.1",
+    "@expo-google-fonts/caveat-brush": "^0.4.1",
+    "@expo-google-fonts/jersey-15": "^0.4.1",
     "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/vector-icons": "^15.0.3",
     "@react-native-async-storage/async-storage": "2.2.0",
