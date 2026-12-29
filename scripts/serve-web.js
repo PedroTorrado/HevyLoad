@@ -22,6 +22,9 @@ function findFile(url) {
     return page ? path.join(folder, page) : null;
 }
 
+// A home server has no pages on purpose: it only answers for Garmin.
+if (!isFile(path.join(root, "index.html"))) console.warn("The app's pages haven't been built here. To make them, run: npm run build:web");
+
 http.createServer((request, response) => {
     if (/^\/api\/garmin(\/|\?|$)/.test(request.url)) return garminApi(request, response);
     let file = null;
@@ -46,4 +49,7 @@ http.createServer((request, response) => {
     const stream = fs.createReadStream(file).on("error", () => response.destroy());
     if (zip) stream.pipe(zlib.createGzip()).pipe(response);
     else stream.pipe(response);
-}).listen(port, "127.0.0.1");
+}).on("error", (error) => {
+    console.error(error.code === "EADDRINUSE" ? `Port ${port} is in use. HevyLoad may be running already.` : error.message);
+    process.exit(1);
+}).listen(port, "127.0.0.1", () => console.log(`HevyLoad is on http://localhost:${port}`));
