@@ -2,7 +2,7 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { describeSteps } from "../cloudflare/run-steps.mjs";
 import { getLocalYYYYMMDD } from "./date-utils";
 import type { CalendarProgram, CalendarSession, CalendarSessionDetails, CalendarSessionStatus } from "./program-calendar";
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 
 type ExercisePlan = NonNullable<CalendarSessionDetails["exercises"]>[number] & { load_kg?: number };
 
@@ -45,7 +45,7 @@ export interface Plan {
 
 /** The plan that has started, with its sessions and every change made or suggested. Null without a plan. */
 export async function loadPlan(): Promise<Plan | null> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return null;
     const { data: programs, error } = await supabase
         .from("calendar_programs").select("*").eq("user_id", user.id).eq("is_archived", false).order("start_date", { ascending: false });

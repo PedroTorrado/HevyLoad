@@ -14,7 +14,7 @@ import { getLocalYYYYMMDD } from "../../lib/date-utils";
 import { loadPlan, openSuggestions, type Plan } from "../../lib/plan";
 import { groupGoalsByDate, loadPlanProgress, type PlanProgress } from "../../lib/plan-goals";
 import { assessRecovery, isUpdateDue, loadHealth, updateFromGarmin, type HealthDay } from "../../lib/recovery";
-import { supabase } from "../../lib/supabase";
+import { currentUser, supabase } from "../../lib/supabase";
 import { NUMBERS, useThemeColor } from "../../lib/theme";
 import { loadTraining, type TrainingWorkout } from "../../lib/training";
 import { addUpWorkouts, hoursText } from "../../lib/year-stats";
@@ -47,7 +47,7 @@ function byWeek(workouts: TrainingWorkout[], first: Date) {
 }
 
 async function loadToday(): Promise<TodayData | null> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return null;
     const first = subWeeks(mondayOf(new Date()), WEEKS - 1);
     const [plan, progress, recent, training, profile] = await Promise.all([

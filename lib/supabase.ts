@@ -14,6 +14,9 @@ const validUrl =
 
 const validKey = supabaseAnonKey || "placeholder-key";
 
+/** Without these the app can only explain how to add them. */
+export const isConfigured = Boolean(supabaseUrl?.startsWith("http") && supabaseAnonKey);
+
 export const supabase = createClient(validUrl, validKey, {
   auth: {
     storage: Platform.OS === "web" ? undefined : AsyncStorage,
@@ -27,3 +30,9 @@ export const supabase = createClient(validUrl, validKey, {
         : undefined,
   },
 });
+
+/** The person signed in on this device. It asks no server: the database checks every request by itself. */
+export async function currentUser() {
+  const { data: { session } } = await supabase.auth.getSession();
+  return session?.user ?? null;
+}

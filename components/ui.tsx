@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { format, parseISO } from "date-fns";
-import { enUS, pt as ptLocale } from "date-fns/locale";
+import { enUS } from "date-fns/locale/en-US"; // one by one: "date-fns/locale" brings a hundred languages along
+import { pt as ptLocale } from "date-fns/locale/pt";
 import { useRouter } from "expo-router";
 import { Children, isValidElement, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";

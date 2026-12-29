@@ -3,9 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { getLocalYYYYMMDD } from "../lib/date-utils";
-import { supabase } from "../lib/supabase";
 import { useThemeColor } from "../lib/theme";
-import { isRunName, withoutRepeatedRuns } from "../lib/training";
+import { isRunName, type TrainingWorkout } from "../lib/training";
 import { Row, useDateText } from "./ui";
 
 const TREADMILL_WORDS = ["treadmill", "passadeira", "cinta"];
@@ -241,44 +240,27 @@ function WorkoutCalendar({
     );
 }
 
-/** Every training day of the last year, coloured by volume, time or run pace. */
-export function ActivityCalendar({ year }: { year: number }) {
+/** Every training day of a year, coloured by volume, time or run pace. */
+export function ActivityCalendar({ year, training }: { year: number; training: TrainingWorkout[] }) {
     const router = useRouter();
     const { t } = useTranslation();
     const colors = useThemeColor();
-    const [workouts, setWorkouts] = useState<WorkoutCalendarProps["workouts"]>([]);
-
-    useEffect(() => {
-        let active = true;
-        async function load() {
-            const { data: { user } } = await supabase.auth.getUser();
-            if (!user) return;
-            const { data, error } = await supabase
-                .from("workouts")
-                .select("id, start_time, end_time, title, sets(weight_kg, reps, duration_s, distance_km, exercises(name))")
-                .eq("user_id", user.id).order("start_time", { ascending: false }).limit(1000);
-            if (error) console.error("Error loading activity:", error);
-            if (!active) return;
-            setWorkouts(withoutRepeatedRuns((data ?? []) as any[]).map((workout: any) => {
-                const all: any[] = workout.sets ?? [];
-                // Treadmill sets at 0 km (e.g. walking warm-ups) don't count as running.
-                const sets = all.filter((set) => !(mentions(set.exercises?.name, TREADMILL_WORDS) && !(Number(set.distance_km) > 0)));
-                const runs = sets.filter((set) => isRunName(set.exercises?.name));
-                return {
-                    id: workout.id,
-                    start_time: workout.start_time,
-                    title: workout.title,
-                    runKm: runs.reduce((sum, set) => sum + (Number(set.distance_km) || 0), 0),
-                    runSeconds: runs.reduce((sum, set) => sum + (Number(set.duration_s) || 0), 0),
-                    isRun: all.length ? sets.length > 0 && runs.length === sets.length : isRunName(workout.title),
-                    volume: all.reduce((sum, set) => sum + (Number(set.weight_kg) || 0) * (Number(set.reps) || 0), 0),
-                    durationMinutes: workout.end_time ? Math.max(0, (Date.parse(workout.end_time) - Date.parse(workout.start_time)) / 60000) : 0,
-                };
-            }));
-        }
-        load();
-        return () => { active = false; };
-    }, []);
+    const workouts = useMemo(() => training.map((workout) => {
+        const all = workout.sets;
+        // Treadmill sets at 0 km (e.g. walking warm-ups) don't count as running.
+        const sets = all.filter((set) => !(mentions(set.exercises?.name, TREADMILL_WORDS) && !(Number(set.distance_km) > 0)));
+        const runs = sets.filter((set) => isRunName(set.exercises?.name));
+        return {
+            id: workout.id,
+            start_time: workout.start_time,
+            title: workout.title,
+            runKm: runs.reduce((sum, set) => sum + (Number(set.distance_km) || 0), 0),
+            runSeconds: runs.reduce((sum, set) => sum + (Number(set.duration_s) || 0), 0),
+            isRun: all.length ? sets.length > 0 && runs.length === sets.length : isRunName(workout.title),
+            volume: all.reduce((sum, set) => sum + (Number(set.weight_kg) || 0) * (Number(set.reps) || 0), 0),
+            durationMinutes: workout.end_time ? Math.max(0, (Date.parse(workout.end_time) - Date.parse(workout.start_time)) / 60000) : 0,
+        };
+    }), [training]);
 
     if (!workouts.length) return null;
     return (

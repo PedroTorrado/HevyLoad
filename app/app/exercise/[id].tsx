@@ -7,7 +7,7 @@ import { Choices, IconButton, Loading, Notice, Row, Screen, Section, TextLink, t
 import { getLocalYYYYMMDD } from "../../../lib/date-utils";
 import { formatSeconds } from "../../../lib/plan-goals";
 import { estimateOneRepMax } from "../../../lib/strength";
-import { supabase } from "../../../lib/supabase";
+import { currentUser, supabase } from "../../../lib/supabase";
 import { useThemeColor } from "../../../lib/theme";
 import { isRunName, withoutRepeatedRuns } from "../../../lib/training";
 
@@ -41,7 +41,7 @@ type Measure = keyof typeof MEASURES;
 type Span = "m3" | "y1" | "all";
 
 async function loadExercise(id: string): Promise<ExerciseData | null> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return null;
     const [exercise, profile] = await Promise.all([
         supabase.from("exercises").select("name, muscle_group").eq("id", id).maybeSingle(),
@@ -148,7 +148,7 @@ export default function ExerciseDetails() {
     async function toggleStar() {
         if (!data) return;
         const next = starred ? data.starred.filter((item) => item !== id) : [...data.starred, id];
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = await currentUser();
         if (!user) return;
         const { error } = await supabase.from("profiles").update({ featured_exercise_ids: next }).eq("id", user.id);
         if (error) setMessage(t("app.exercises.star_error"));

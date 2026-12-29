@@ -131,7 +131,6 @@
         "nothing_new": "Nada de novo",
         "already_imported": "Todos os treinos deste ficheiro já foram importados.",
         "import_failed": "Falha na importação",
-        "import_success_count": "{{count}} novos treinos importados.",
         "view_dashboard": "Ir para Hoje",
         "view_progress": "Ver o progresso",
         "weight_saving": "A guardar as pesagens",
@@ -149,7 +148,14 @@
         "danger_desc": "Apaga todos os treinos, séries e exercícios da conta. Não é possível desfazer.",
         "danger_confirm": "Apagar todos os treinos, séries e exercícios? Não é possível desfazer.",
         "delete_everything": "Apagar tudo",
-        "clear_failed": "Falha ao apagar os dados."
+        "clear_failed": "Falha ao apagar os dados.",
+        "saving": "A guardar treinos: {{done}} de {{count}}",
+        "deleting": "A eliminar o seu histórico",
+        "unreadable": "Não foi possível ler treinos neste ficheiro. Exporte-o novamente do Hevy ou do Strava.",
+        "import_success_count_one": "{{count}} treino novo importado.",
+        "import_success_count_other": "{{count}} treinos novos importados.",
+        "import_partly_one": "Não foi possível guardar {{count}} treino. Os outros {{saved}} foram guardados. Adicione o mesmo ficheiro novamente para guardar o que falta.",
+        "import_partly_other": "Não foi possível guardar {{count}} treinos. Os outros {{saved}} foram guardados. Adicione o mesmo ficheiro novamente para guardar os restantes."
       }
     },
     "history": {
@@ -455,7 +461,7 @@
     "plan_file": {
       "title": "Ficheiro do plano",
       "import": "Importar um plano",
-      "import_hint": "Escolha o ficheiro JSON que o Claude lhe deu ou cole o conteúdo.",
+      "import_hint": "Ainda não tem um plano? Copie as instruções e cole-as numa conversa com o Claude. Depois importe o ficheiro que receber.",
       "choose": "Escolher ficheiro",
       "paste": "Cole o plano aqui",
       "add": "Importar plano",
@@ -476,7 +482,9 @@
       "deleted": "{{name}} eliminado.",
       "empty_file": "O ficheiro está vazio.",
       "invalid": "O ficheiro não é um plano válido: {{reason}}",
-      "failed": "Não resultou. Tente novamente."
+      "failed": "Não resultou. Tente novamente.",
+      "copy": "Copiar instruções para o Claude",
+      "copied": "Copiado. Cole numa conversa com o Claude."
     },
     "progress": {
       "last_year": "Últimos 12 meses",
@@ -558,7 +566,8 @@
       "since": "Ligado em {{date}}",
       "failed": "O HevyLoad não conseguiu verificar o que está ligado. Tente novamente mais tarde.",
       "disconnect": "Desligar",
-      "disconnect_hint": "O Claude perde logo o acesso. O que já leu fica nas suas conversas do Claude."
+      "disconnect_hint": "O Claude perde logo o acesso. O que já leu fica nas suas conversas do Claude.",
+      "local": "O Claude precisa de um endereço na Internet, e este HevyLoad só funciona neste computador. O README explica como lhe dar um."
     },
     "recovery": {
       "title": "Saúde",
@@ -881,5 +890,9 @@
         }
       }
     }
+  },
+  "setup": {
+    "title": "Ligue uma base de dados",
+    "text": "O HevyLoad precisa de um endereço e de uma chave do Supabase. Copie .env.example para .env, preencha ambos e inicie novamente o HevyLoad. O README explica cada passo."
   }
 }

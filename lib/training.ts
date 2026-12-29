@@ -1,7 +1,7 @@
 import { getLocalYYYYMMDD } from "./date-utils";
 import type { WeighIn } from "./measurements";
 import { dotsPoints, estimateOneRepMax, getSbdLift, type SbdLift } from "./strength";
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 
 export interface TrainingSet {
     id: string;
@@ -42,7 +42,7 @@ export function withoutRepeatedRuns<T extends { start_time: string; sets: { exer
 
 /** Every workout with its sets, oldest first. With dates, only those from `from` up to, but not including, `to`. */
 export async function loadTraining(from = new Date(0), to = new Date("9999-01-01")): Promise<TrainingWorkout[]> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return [];
     const workouts: TrainingWorkout[] = [];
     const page = 500;

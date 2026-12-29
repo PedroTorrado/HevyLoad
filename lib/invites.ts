@@ -1,3 +1,4 @@
+import { publicAddress } from "./address";
 import { supabase } from "./supabase";
 
 export interface Invite { id: string; name: string; expires_at: string; used_at: string | null }
@@ -18,7 +19,7 @@ export async function loadInvites() {
 export async function createInvite(name: string) {
     const { data, error } = await supabase.rpc("invite_create", { p_name: name });
     if (error) throw error;
-    return `https://hevyload.tolovetohonor.win/auth/signup#invite=${data}`;
+    return `${publicAddress() ?? window.location.origin}/auth/signup#invite=${data}`;
 }
 
 export async function removeInvite(id: string) {

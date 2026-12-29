@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { differenceInCalendarDays, parseISO, subDays } from "date-fns";
 import { getLocalYYYYMMDD } from "./date-utils";
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 
 export interface HealthDay {
     day: string;
@@ -119,7 +119,7 @@ export async function loadRunEfforts(): Promise<RunEffort[]> {
 }
 
 export async function deleteHealth() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return;
     const { error } = await supabase.from("daily_health").delete().eq("user_id", user.id);
     if (error) throw error;

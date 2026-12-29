@@ -1,5 +1,5 @@
 import { getLocalYYYYMMDD } from "./date-utils";
-import { supabase } from "./supabase";
+import { currentUser, supabase } from "./supabase";
 
 export type GoalStatus = "achieved" | "ahead" | "on_track" | "in_progress" | "behind" | "no_data";
 
@@ -39,7 +39,7 @@ export interface PlanProgress {
 
 /** Progress for the active plan, or null when there is no active plan. */
 export async function loadPlanProgress(): Promise<PlanProgress | null> {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await currentUser();
     if (!user) return null;
 
     const { data: programs, error: programsError } = await supabase
