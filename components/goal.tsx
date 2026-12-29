@@ -64,10 +64,12 @@ export function GoalState({ goal }: { goal: PlanGoal }) {
     const color = ["achieved", "ahead", "on_track"].includes(goal.status) ? colors.success : colors.text;
     const icon = ICONS[goal.status];
     if (!icon) return null;
+    // A race has a result, not a value for now.
+    const state = goal.kind === "race_time" && goal.status !== "achieved" ? "result" : goal.status;
     return (
-        <View accessible accessibilityLabel={t(`app.goals.status.${goal.status}`, { value: goal.current_text })} style={styles.state}>
+        <View accessible accessibilityLabel={t(`app.goals.status.${state}`, { value: goal.current_text })} style={styles.state}>
             <Ionicons name={icon} size={16} color={color} />
-            <Text style={[type.small, { color: colors.text, fontWeight: "600" }]}>{t(`app.goals.short.${goal.status}`)}</Text>
+            <Text style={[type.small, { color: colors.text, fontWeight: "600" }]}>{t(`app.goals.short.${state}`)}</Text>
             <Text style={[type.small, { color: colors.secondaryText }]}>{goal.current_text}</Text>
         </View>
     );

@@ -1,11 +1,13 @@
 import { getLocalYYYYMMDD } from "./date-utils";
+import type { PlanEvent } from "./plan-events";
 import { currentUser, supabase } from "./supabase";
 
 export type GoalStatus = "achieved" | "ahead" | "on_track" | "in_progress" | "behind" | "no_data";
 
 export interface PlanGoal {
     id: string;
-    kind: "lift_rm" | "run_time" | "custom";
+    /** A race_time goal is the finish time of an event, whatever is done in it. */
+    kind: "lift_rm" | "run_time" | "race_time" | "custom";
     label: string;
     direction: "increase" | "decrease";
     target: number;
@@ -29,6 +31,9 @@ export interface PlanAchievement {
 
 export interface PlanProgress {
     start_date: string;
+    /** The next event first, past ones last. */
+    events: (PlanEvent & { id: string; days_to_event: number })[];
+    /** The next event, or else the last one. Without events, the plan itself and its last day. */
     event_name: string;
     event_date: string;
     days_to_event: number;

@@ -88,7 +88,7 @@ export default function Goals() {
                                 <SessionMark mode={goalMode(goal)} done={goal.status === "achieved"} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={[type.strong, { color: colors.text }]}>{goalName(goal)}</Text>
-                                    <Text style={[type.small, { color: colors.secondaryText }]}>{[formatDate(goal.target_date, "d MMM"), goal.status === "no_data" ? "" : t(`app.goals.short.${goal.status}`).toLowerCase()].filter(Boolean).join(", ")}</Text>
+                                    <Text style={[type.small, { color: colors.secondaryText }]}>{[formatDate(goal.target_date, "d MMM"), goal.status === "no_data" ? "" : t(`app.goals.short.${goal.kind === "race_time" && goal.status !== "achieved" ? "result" : goal.status}`).toLowerCase()].filter(Boolean).join(", ")}</Text>
                                 </View>
                                 <Text style={[type.count, { color: colors.text }]}>{goal.target_text}</Text>
                                 <Ionicons name={opened === goal.id ? "chevron-up" : "chevron-down"} size={16} color={colors.secondaryText} />

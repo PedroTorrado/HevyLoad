@@ -2,6 +2,7 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { describeSteps } from "../cloudflare/run-steps.mjs";
 import { getLocalYYYYMMDD } from "./date-utils";
 import type { CalendarProgram, CalendarSession, CalendarSessionDetails, CalendarSessionStatus } from "./program-calendar";
+import type { PlanEvent } from "./plan-events";
 import { currentUser, supabase } from "./supabase";
 
 type ExercisePlan = NonNullable<CalendarSessionDetails["exercises"]>[number] & { load_kg?: number };
@@ -39,6 +40,7 @@ export interface PlanChange {
 
 export interface Plan {
     program: CalendarProgram;
+    events: (PlanEvent & { id: string })[];
     sessions: PlanSession[];
     changes: PlanChange[];
 }
@@ -54,16 +56,19 @@ export async function loadPlan(): Promise<Plan | null> {
     const today = getLocalYYYYMMDD();
     const program = programs.find((item) => item.start_date <= today) ?? programs[programs.length - 1];
 
-    const [sessionsRes, changesRes] = await Promise.all([
+    const [sessionsRes, changesRes, eventsRes] = await Promise.all([
         supabase.from("calendar_sessions").select("*").eq("program_id", program.id).order("session_date"),
         supabase.from("calendar_session_adjustments")
             .select("id, session_id, source, reason, evidence, before, after, status, created_at")
             .eq("program_id", program.id).order("created_at", { ascending: false }),
+        supabase.from("calendar_program_events").select("id, name, date:event_date, location, category, target").eq("program_id", program.id),
     ]);
     if (sessionsRes.error) throw sessionsRes.error;
     if (changesRes.error) throw changesRes.error;
+    if (eventsRes.error) throw eventsRes.error;
     return {
         program: program as CalendarProgram,
+        events: eventsRes.data ?? [],
         sessions: (sessionsRes.data ?? []).map((row) => ({ ...row, date: row.session_date, details: row.details ?? {} }) as PlanSession),
         changes: (changesRes.data ?? []) as PlanChange[],
     };

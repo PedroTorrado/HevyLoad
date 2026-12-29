@@ -1,14 +1,14 @@
 /** What Claude (or another assistant) needs to know to write a plan file. The app copies it from Plan file. */
 export const PLAN_REQUEST = `Write my training plan as one JSON file for the HevyLoad app.
 
-First ask me about my goal and its date, how many days a week I can train, my equipment, my current best lifts and runs, and any injuries. Never guess these. Then answer with only the JSON, in this shape:
+First ask me about my goals, the events I have entered and their dates, how many days a week I can train, my equipment, my current best lifts and runs, and any injuries. Never guess these. Then answer with only the JSON, in this shape:
 
 {
   "name": "Spring strength and 10 km",
   "mode": "combined",
   "start_date": "2027-01-04",
   "duration_weeks": 12,
-  "event": { "name": "City 10 km", "date": "2027-03-28" },
+  "events": [{ "name": "City 10 km", "date": "2027-03-28", "location": "Riverside Park", "category": "Open" }],
   "overview": { "objective": "One sentence", "weekly_structure": "One sentence", "progression": "One sentence" },
   "sessions": [
     {
@@ -39,4 +39,4 @@ Rules:
 - Weights are in kg, distances in km. Use the exercise names from the Hevy app, so finished workouts match the plan.
 - HevyLoad makes my goals from the test sessions. For a lift, put "test" in the title, "3RM" (or 1RM, 5RM) in the exercise name, and the target weight in load. For a run, put the distance and "race" or "time trial" in the title, and "Target 52:00" in notes.
 - Put "deload" or "taper" in the title of an easier week's sessions.
-- "event" is optional.`;
+- "events" lists every race or competition, and may be empty. location, category and target are optional. For a race that isn't only a run, put my target time in target, like "1:10:00", and add a session on the day of the race: HevyLoad makes a goal from it.`;

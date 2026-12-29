@@ -267,7 +267,8 @@
         "ahead": "Ahead of schedule at {{value}}.",
         "on_track": "On track at {{value}}.",
         "in_progress": "Now at {{value}}.",
-        "behind": "Behind schedule at {{value}}."
+        "behind": "Behind schedule at {{value}}.",
+        "result": "Finished in {{value}}."
       },
       "achievements": "Achievements",
       "no_targets": "This plan has no targets yet.",
@@ -287,7 +288,8 @@
         "ahead": "Ahead",
         "on_track": "On track",
         "in_progress": "Now",
-        "behind": "Behind"
+        "behind": "Behind",
+        "result": "Result"
       }
     },
     "suggestions": {
@@ -448,6 +450,7 @@
       "around": "Warm-up and cool-down",
       "mixed": "Mixed",
       "test": "Test",
+      "events": "Events",
       "done": "Sessions done",
       "planned_time": "Planned time",
       "planned_run": "Planned running",

@@ -78,7 +78,7 @@ function database(env, token) {
 
 /** The plan that has started, chosen the same way as in lib/plan.ts. */
 async function currentProgram(db) {
-    const programs = await db.read("calendar_programs", [["select", "id,name,mode,start_date,duration_weeks,event_name,event_date,overview:definition->overview"], ["is_archived", "eq.false"], ["order", "start_date.desc"]]);
+    const programs = await db.read("calendar_programs", [["select", "id,name,mode,start_date,duration_weeks,overview:definition->overview"], ["is_archived", "eq.false"], ["order", "start_date.desc"]]);
     const program = programs.find((item) => item.start_date <= today()) ?? programs[programs.length - 1];
     if (!program) throw new InputError("There is no training plan in HevyLoad yet. It can be added in the app, under Plan.");
     return program;
@@ -254,7 +254,7 @@ const input = (properties = {}, required = []) => ({ type: "object", properties,
 const TOOLS = [
     {
         name: "get_plan", title: "Get plan and goals",
-        description: "The current training plan: event, week, goals with their progress, and suggestions still waiting for an answer. Call this first.",
+        description: "The current training plan: events (the next one first, past ones last), week, goals with their progress, and suggestions still waiting for an answer. event_name, event_date and days_to_event are about the next event; without events, days_to_event counts to the end of the plan. A race_time goal belongs to an event, and its result is the time of that day's session. Call this first.",
         inputSchema: input({ timezone: text("The person's time zone, such as Europe/Lisbon. Default UTC.") }),
         async run(db, { timezone }) {
             const zone = readText(timezone, "timezone", { most: 60, optional: true }) ?? "UTC";
@@ -263,8 +263,9 @@ const TOOLS = [
                 db.run("plan_progress", { p_program_id: program.id, p_timezone: zone }),
                 suggestions(db, program, [["status", "eq.proposed"]], 50),
             ]);
+            const events = progress?.events ?? [], next = events.length ? { event_name: progress.event_name, event_date: progress.event_date } : {};
             return {
-                plan: compact(program), today: today(), stats: progress?.stats, days_to_event: progress?.days_to_event,
+                plan: compact({ ...program, ...next }), today: today(), stats: progress?.stats, days_to_event: progress?.days_to_event, events: events.map(compact),
                 goals: progress?.targets, achievements: progress?.achievements?.slice(0, 10), waiting_suggestions: waiting.map(suggestion),
             };
         },

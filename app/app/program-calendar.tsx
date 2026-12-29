@@ -11,6 +11,7 @@ import { LongText, MadeChange, PlanBars, useSessionSummary, type PlanWeekBar } f
 import { Suggestion } from "../../components/suggestion";
 import { Board, Button, Figures, IconButton, Loading, Screen, Section, TextLink, type, useDateText } from "../../components/ui";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
+import { upcomingEvents } from "../../lib/plan-events";
 import { openSuggestions, planWeek, type PlanChange, type PlanSession } from "../../lib/plan";
 import { kindOf, KINDS, useKindColor, useThemeColor } from "../../lib/theme";
 import { usePlan } from "../../lib/use-plan";
@@ -63,6 +64,7 @@ export default function PlanPage() {
     const weekStart = addDays(parseISO(program.start_date), (week - 1) * 7);
     const days = Array.from({ length: 7 }, (_, index) => format(addDays(weekStart, index), "yyyy-MM-dd"));
     const testWeeks = new Set(sessions.filter((session) => TEST_TITLE.test(session.title)).map((session) => planWeek(program, session.date)));
+    const events = upcomingEvents(plan.events, today);
     const suggestions = openSuggestions(plan);
     const wholePlan = suggestions.filter((change) => !change.session_id);
     const waitingIds = new Set(suggestions.map((change) => change.session_id));
@@ -117,6 +119,27 @@ export default function PlanPage() {
             {wholePlan.map((change) => <Suggestion key={change.id} change={change} title={`${t("app.plan.suggestions")}: ${t("app.plan.whole_plan").toLowerCase()}`} busy={busy} onDecide={(action) => decide(change.id, action)} />)}
 
             <Board>
+            {events.length ? (
+                <Section title={t("app.plan.events")}>
+                    {events.map((event) => {
+                        const about = [dateText(event.date, "EEE d MMM yyyy"), event.location, event.category].filter(Boolean).join(", ");
+                        return (
+                            <View key={event.id} accessible accessibilityLabel={[t("app.goals.countdown", { count: event.days, event: event.name }), about, event.target].filter(Boolean).join(", ")} style={[styles.event, { borderTopColor: colors.border }]}>
+                                <View style={styles.countdown}>
+                                    <Text style={[type.figure, { color: colors.text }]}>{event.days}</Text>
+                                    <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.goals.days", { count: event.days })}</Text>
+                                </View>
+                                <View style={{ flex: 1 }}>
+                                    <Text style={[type.strong, { color: colors.text }]}>{event.name}</Text>
+                                    <Text style={[type.small, { color: colors.secondaryText }]}>{about}</Text>
+                                </View>
+                                {event.target ? <Text style={[/\d:\d/.test(event.target) ? type.count : type.small, styles.eventTarget, { color: colors.text }]}>{event.target}</Text> : null}
+                            </View>
+                        );
+                    })}
+                </Section>
+            ) : null}
+
             <Section title={program.name} hint={t(timed ? "app.plan.bars_hint" : "app.plan.bars_hint_count")}>
                 <Text style={[type.figure, { color: colors.text }]}>{showSize(bars[week - 1])}</Text>
                 <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.goals.week_of", { week, weeks: program.duration_weeks })}, {span}</Text>
@@ -199,6 +222,9 @@ const styles = StyleSheet.create({
     legend: { flexDirection: "row", flexWrap: "wrap", columnGap: 18, rowGap: 4, marginTop: 10 },
     legendItem: { flexDirection: "row", alignItems: "center", gap: 7 },
     weekNav: { flexDirection: "row", marginRight: -10 },
+    event: { flexDirection: "row", alignItems: "center", gap: 16, borderTopWidth: 1, paddingVertical: 10 },
+    eventTarget: { maxWidth: "35%", textAlign: "right" },
+    countdown: { minWidth: 72, alignItems: "flex-start" },
     session: { flexDirection: "row", alignItems: "center", gap: 12, borderTopWidth: 1, paddingVertical: 12, minHeight: 52 },
     waiting: { alignSelf: "flex-start", marginTop: 4, paddingHorizontal: 8, borderRadius: 4, overflow: "hidden" },
 });

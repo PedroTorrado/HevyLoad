@@ -273,7 +273,8 @@
         "ahead": "Adiantado, com {{value}}.",
         "on_track": "No bom caminho, com {{value}}.",
         "in_progress": "Agora em {{value}}.",
-        "behind": "Atrasado, com {{value}}."
+        "behind": "Atrasado, com {{value}}.",
+        "result": "Terminou em {{value}}."
       },
       "achievements": "Conquistas",
       "no_targets": "Este plano ainda não tem metas.",
@@ -294,7 +295,8 @@
         "ahead": "Adiantado",
         "on_track": "No caminho certo",
         "in_progress": "Agora",
-        "behind": "Atrasado"
+        "behind": "Atrasado",
+        "result": "Resultado"
       }
     },
     "suggestions": {
@@ -458,6 +460,7 @@
       "around": "Aquecimento e retorno à calma",
       "mixed": "Misto",
       "test": "Teste",
+      "events": "Provas",
       "done": "Sessões feitas",
       "planned_time": "Tempo previsto",
       "planned_run": "Corrida prevista",
