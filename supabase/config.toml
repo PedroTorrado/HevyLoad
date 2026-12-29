@@ -1,0 +1,15 @@
+# Settings for the Supabase command line tool. See README.md.
+project_id = "hevyload"
+
+[db]
+major_version = 17
+
+[auth]
+site_url = "http://localhost:8081"
+additional_redirect_urls = ["http://localhost:8081/auth/reset-password", "http://localhost:8090/auth/reset-password"]
+# Accounts are made in Supabase, or with an invite link. Nobody can sign up by themselves.
+enable_signup = false
+
+# Its invite code is the only key: whoever opens the link has no account yet.
+[functions.join]
+verify_jwt = false
