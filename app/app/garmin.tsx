@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "expo-router";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Field, Loading, Notice, Screen, type } from "../../components/ui";
 import { supabase } from "../../lib/supabase";
 import { useThemeColor } from "../../lib/theme";

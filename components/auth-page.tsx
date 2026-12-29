@@ -1,6 +1,7 @@
 import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "./text";
 import { useInsets } from "../lib/insets";
 import { useThemeColor } from "../lib/theme";
 import { LoadedBar, TextLink, type } from "./ui";

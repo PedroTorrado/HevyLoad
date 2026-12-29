@@ -2,8 +2,10 @@ import { addDays, format, parseISO } from "date-fns";
 import { useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "./text";
 import type { Plan, PlanSession } from "../lib/plan";
+import { upcomingEvents } from "../lib/plan-events";
 import { loadPlanProgress, type PlanProgress } from "../lib/plan-goals";
 import { runKind } from "../lib/run-types";
 import { useKindColor, useThemeColor } from "../lib/theme";
@@ -30,6 +32,8 @@ export function RunAbout({ session, plan }: { session: PlanSession; plan: Plan }
     if (!kind) return null;
     const goal = progress?.targets.filter((item) => item.kind === "run_time" && item.status !== "achieved" && item.target_date >= session.date)
         .sort((a, b) => a.target_date.localeCompare(b.target_date))[0];
+    // The first event after this run, or the end of a plan without events.
+    const event = progress?.events.length ? upcomingEvents(progress.events, session.date)[0] : progress && { name: progress.event_name, date: progress.event_date };
     const later = plan.sessions.filter((item) => item.date > session.date && item.status === "planned");
     const test = later.find((item) => ["test", "race"].includes(runKind(item)?.type ?? ""));
     const again = later.find((item) => runKind(item)?.type === kind.type && item.id !== test?.id);
@@ -69,7 +73,7 @@ export function RunAbout({ session, plan }: { session: PlanSession; plan: Plan }
                         {goal.current !== null ? <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.run.now", { time: goal.current_text })}</Text> : null}
                         <GoalTrack goal={goal} ends />
                     </View>
-                ) : progress?.event_date && progress.event_date >= session.date ? <Row title={t("app.run.towards")} detail={progress.event_name} value={day(progress.event_date)} /> : null}
+                ) : event && event.date >= session.date ? <Row title={t("app.run.towards")} detail={event.name} value={day(event.date)} /> : null}
                 {nextDay.length ? nextDay.map((item) => <Row key={item.id} title={t("app.run.next_day")} detail={item.title} value={day(item.date)} onPress={() => open(item.id)} />)
                     : tomorrow <= plan.sessions[plan.sessions.length - 1].date ? <Row title={t("app.run.next_day")} detail={t("app.plan.rest")} value={day(tomorrow)} /> : null}
                 {again ? <Row title={t("app.run.again")} detail={again.title} value={day(again.date)} onPress={() => open(again.id)} /> : null}

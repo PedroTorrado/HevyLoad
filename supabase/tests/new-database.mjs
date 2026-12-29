@@ -17,10 +17,11 @@ const SUPABASE = `create role anon; create role authenticated; create role servi
     alter table storage.objects enable row level security;
     create function storage.foldername(name text) returns text[] language sql immutable as $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;`;
 
-export async function newDatabase() {
+/** With `until`, the database as it was just before that migration. */
+export async function newDatabase(until) {
     const db = new PGlite({ extensions: { pgcrypto } });
     await db.exec(SUPABASE);
-    for (const name of readdirSync(folder).filter((file) => file.endsWith(".sql")).sort()) {
+    for (const name of readdirSync(folder).filter((file) => file.endsWith(".sql") && !(file >= until)).sort()) {
         const sql = readFileSync(new URL(name, folder), "utf8").replace(/\r/g, "");
         await db.exec(sql).catch((error) => { throw new Error(`${name}: ${error.message}`); });
     }

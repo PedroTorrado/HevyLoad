@@ -5,8 +5,10 @@ import { pt as ptLocale } from "date-fns/locale/pt";
 import { useRouter } from "expo-router";
 import { Children, isValidElement, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from "react-native";
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, useWindowDimensions, View } from "react-native";
+import { Text } from "./text";
 import { useInsets } from "../lib/insets";
+import { useHardware } from "../lib/hardware";
 import { formatSeconds } from "../lib/plan-goals";
 import { BAR_WEIGHT_KG, platesPerSide } from "../lib/plates";
 import { usePreferences } from "../lib/preferences";
@@ -85,17 +87,19 @@ export function Board({ children }: { children: ReactNode }) {
 export function Panel({ boxed = false, children }: { column?: Column; boxed?: boolean; children: ReactNode }) {
     const colors = useThemeColor();
     const phone = useIsPhone();
-    return <View style={boxed ? [styles.box, phone && styles.boxPhone, { backgroundColor: colors.surface, borderColor: colors.border }] : [styles.panel, { borderTopColor: colors.rule }]}>{children}</View>;
+    const hardware = useHardware();
+    return <View style={boxed ? [styles.box, phone && styles.boxPhone, { backgroundColor: colors.surface, borderColor: colors.border }, hardware?.panel] : [styles.panel, { borderTopColor: colors.rule }, hardware && { borderTopWidth: 1 }]}>{children}</View>;
 }
 
 export function Section({ title, action, hint, boxed, children }: { title: string; boxed?: boolean; action?: ReactNode; /** Explanation, shown after a tap on the information button. */ hint?: string; column?: Column; children: ReactNode }) {
     const { t } = useTranslation();
     const colors = useThemeColor();
     const [explained, setExplained] = useState(false);
+    const hardware = useHardware();
     return (
         <Panel boxed={boxed}>
             <View style={styles.sectionHead}>
-                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{title}</Text>
+                <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }, hardware && styles.printed]}>{title}</Text>
                 {action}
                 {hint ? (
                     <Pressable accessibilityRole="button" accessibilityLabel={t("app.common.explain", { title })} accessibilityState={{ expanded: explained }} onPress={() => setExplained(!explained)} style={[styles.explain, { marginLeft: action ? 0 : "auto" }]}>
@@ -129,6 +133,7 @@ export function Figures({ items, small = false }: { items: { label: string; valu
 export function Button({ label, onPress, kind = "primary", disabled = false }: { label: string; onPress: () => void; kind?: "primary" | "quiet" | "danger"; disabled?: boolean }) {
     const colors = useThemeColor();
     const color = kind === "primary" ? colors.background : kind === "danger" ? colors.error : colors.text;
+    const hardware = useHardware();
     return (
         <Pressable
             accessibilityRole="button"
@@ -137,7 +142,8 @@ export function Button({ label, onPress, kind = "primary", disabled = false }: {
             onPress={onPress}
             style={({ pressed }) => [
                 styles.button,
-                { borderColor: kind === "primary" ? colors.text : colors.control, backgroundColor: kind === "primary" ? colors.text : "transparent", opacity: disabled ? 0.45 : pressed ? 0.7 : 1 },
+                { borderColor: kind === "primary" ? colors.text : colors.control, backgroundColor: kind === "primary" ? colors.text : "transparent", opacity: disabled ? 0.45 : pressed && !hardware ? 0.7 : 1 },
+                hardware?.key(pressed, kind === "primary" ? colors.text : undefined),
             ]}
         >
             <Text style={[styles.buttonText, { color }]}>{label}</Text>
@@ -148,7 +154,7 @@ export function Button({ label, onPress, kind = "primary", disabled = false }: {
 export function TextLink({ label, onPress }: { label: string; onPress: () => void }) {
     const colors = useThemeColor();
     return (
-        <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
+        <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.link, { opacity: pressed ? 0.6 : 1 }]}>
             <Text style={[styles.linkText, { color: colors.text }]}>{label}</Text>
         </Pressable>
     );
@@ -192,6 +198,7 @@ export function LoadedBar({ weight, caption = true }: { weight: number; caption?
 export function KilometreBlocks({ distance, seconds }: { distance: number; seconds?: number }) {
     const { t } = useTranslation();
     const colors = useThemeColor();
+    const hardware = useHardware();
     if (!(distance > 0)) return null;
     const whole = Math.floor(distance + 0.05);
     const rest = distance - whole;
@@ -199,7 +206,7 @@ export function KilometreBlocks({ distance, seconds }: { distance: number; secon
     return (
         <View>
             <View style={styles.blocks} accessible={false}>
-                {blocks.map((size, index) => <View key={index} style={[styles.block, { flex: size, backgroundColor: colors.run }]} />)}
+                {blocks.map((size, index) => <View key={index} style={[styles.block, { flex: size, backgroundColor: colors.run }, hardware && { borderRadius: 2, transform: [] }]} />)}
             </View>
             {seconds ? <Text style={[styles.caption, { color: colors.secondaryText }]}>{t("app.goals.pace_each_km", { pace: formatSeconds(seconds / distance) })}</Text> : null}
         </View>
@@ -256,13 +263,14 @@ export function IconButton({ icon, label, onPress, disabled = false }: { icon: C
 /** One choice out of a few. */
 export function Choices<T extends string | number>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (value: T) => void }) {
     const colors = useThemeColor();
+    const hardware = useHardware();
     return (
-        <View accessibilityRole="radiogroup" style={[styles.choices, { backgroundColor: colors.secondary }]}>
+        <View accessibilityRole="radiogroup" style={[styles.choices, { backgroundColor: colors.secondary }, hardware && { gap: 6, padding: 0, paddingBottom: 3, borderRadius: 0, backgroundColor: "transparent" }]}>
             {options.map((option) => {
                 const chosen = option.value === value;
                 return (
-                    <Pressable key={option.value} accessibilityRole="radio" aria-checked={chosen} onPress={() => onChange(option.value)} style={[styles.choice, chosen && { backgroundColor: colors.surface }]}>
-                        <Text style={{ fontSize: 14, fontWeight: "600", color: chosen ? colors.text : colors.secondaryText }}>{option.label}</Text>
+                    <Pressable key={option.value} accessibilityRole="radio" aria-checked={chosen} onPress={() => onChange(option.value)} style={[styles.choice, chosen && { backgroundColor: colors.surface }, hardware?.key(chosen, chosen ? colors.text : undefined)]}>
+                        <Text style={{ fontSize: 14, fontWeight: "600", color: chosen && hardware ? colors.background : chosen || hardware ? colors.text : colors.secondaryText }}>{option.label}</Text>
                     </Pressable>
                 );
             })}
@@ -270,17 +278,20 @@ export function Choices<T extends string | number>({ options, value, onChange }:
     );
 }
 
-export function Field({ label, style, ...input }: { label: string } & ComponentProps<typeof TextInput>) {
+export function Field({ label, error, style, ...input }: { label: string; /** What is wrong with it, shown right below. */ error?: string } & ComponentProps<typeof TextInput>) {
     const colors = useThemeColor();
+    const hardware = useHardware();
     return (
         <View style={{ marginTop: 18 }}>
             <Text style={[type.small, { color: colors.text, fontWeight: "600", marginBottom: 6 }]}>{label}</Text>
             <TextInput
                 accessibilityLabel={label}
+                aria-invalid={Boolean(error)}
                 placeholderTextColor={colors.secondaryText}
                 {...input}
-                style={[styles.field, { color: colors.text, borderColor: colors.control }, style]}
+                style={[styles.field, { color: colors.text, borderColor: error ? colors.error : colors.control }, hardware && { borderRadius: 7 }, style]}
             />
+            {error ? <Text accessibilityRole="alert" style={[type.small, { color: colors.error, fontWeight: "600", marginTop: 6 }]}>{error}</Text> : null}
         </View>
     );
 }
@@ -386,10 +397,12 @@ const styles = StyleSheet.create({
     title: { flex: 1, fontSize: 36, lineHeight: 43, fontWeight: "700", letterSpacing: -1.1 },
     titlePhone: { fontSize: 27, lineHeight: 33, letterSpacing: -0.7 },
     sectionHead: { flexDirection: "row", alignItems: "baseline", justifyContent: "space-between", gap: 16, marginBottom: 8 },
+    printed: { fontSize: 15, letterSpacing: 0 },
     sectionTitle: { flexShrink: 1, fontSize: 18, lineHeight: 24, fontWeight: "700", letterSpacing: -0.3 },
     button: { minHeight: 44, justifyContent: "center", paddingHorizontal: 20, borderRadius: 22, borderWidth: 1 },
     buttonText: { fontSize: 15, fontWeight: "600", textAlign: "center" },
-    link: { minHeight: 32, justifyContent: "center" },
+    // Easy to hit with a thumb. The margins give the extra room back, so the text stays where it was.
+    link: { minHeight: 44, justifyContent: "center", marginVertical: -6, paddingHorizontal: 10, marginHorizontal: -10 },
     linkText: { fontSize: 15, fontWeight: "600", textDecorationLine: "underline" },
     caption: { fontSize: 14, lineHeight: 20, marginTop: 10 },
     glyph: { flexDirection: "row", alignItems: "center" },

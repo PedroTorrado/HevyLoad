@@ -15,7 +15,7 @@ export default function Html({ children }: PropsWithChildren) {
                 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EEF2F7" />
                 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0B1118" />
                 <ScrollViewStyleReset />
-                <style dangerouslySetInnerHTML={{ __html: ":root{--numbers:BarlowCondensed}body{background:#EEF2F7}@media (prefers-color-scheme:dark){body{background:#0B1118}}" }} />
+                <style dangerouslySetInnerHTML={{ __html: ":root{--numbers:BarlowCondensed}body{background:#EEF2F7}@media (prefers-color-scheme:dark){body{background:#0B1118}}html[data-build=hardware] svg text{text-transform:lowercase}" }} />
             </head>
             <body>{children}</body>
         </html>

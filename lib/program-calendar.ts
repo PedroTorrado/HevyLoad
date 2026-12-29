@@ -1,5 +1,6 @@
 import type { RunSteps } from "../cloudflare/run-steps.mjs";
 import { getLocalYYYYMMDD } from "./date-utils";
+import { readEvents, type PlanEvent } from "./plan-events";
 
 export type CalendarMode = "running" | "weight_training" | "combined" | "other";
 export type CalendarSessionMode = "running" | "weight_training" | "other" | "rest";
@@ -49,8 +50,8 @@ export interface ImportedCalendarProgram {
     mode: CalendarMode;
     start_date: string;
     duration_weeks: number;
-    /** What the plan works towards. Without it, the plan's own name and last day are used. */
-    event?: { name: string; date: string };
+    /** What the plan works towards. Without any, the plan's own name and last day are used. */
+    events?: PlanEvent[];
     overview?: CalendarProgramOverview;
     sessions: ImportedCalendarSession[];
 }
@@ -60,8 +61,6 @@ export interface CalendarProgram extends ImportedCalendarProgram {
     source_prompt: string;
     /** The plan as it was imported. */
     definition?: Partial<ImportedCalendarProgram> | null;
-    event_name: string | null;
-    event_date: string | null;
     created_at: string;
     updated_at: string;
 }
@@ -108,9 +107,8 @@ export function validateImportedProgram(value: unknown): { program: ImportedCale
     if (typeof durationWeeks !== "number" || !Number.isInteger(durationWeeks) || durationWeeks < 1 || durationWeeks > 104) {
         return { program: null, error: "duration_weeks must be between 1 and 104." };
     }
-    if (raw.event != null && (typeof raw.event !== "object" || typeof raw.event.name !== "string" || !raw.event.name.trim() || !isDate(raw.event.date))) {
-        return { program: null, error: "The event needs a name and a date (YYYY-MM-DD)." };
-    }
+    const events = readEvents(raw);
+    if (!events) return { program: null, error: "Each event needs a name and a date (YYYY-MM-DD). Its location, category and target are text." };
     if (!Array.isArray(raw.sessions)) return { program: null, error: "The program needs a sessions array." };
     const startTime = Date.parse(`${raw.start_date}T00:00:00`);
     const end = new Date(startTime);
@@ -131,7 +129,7 @@ export function validateImportedProgram(value: unknown): { program: ImportedCale
         sessions.push({ date: session.date, mode: session.mode, title: session.title.trim(), details: session.details ?? {} });
     }
     return {
-        program: { name: raw.name.trim(), mode: raw.mode, start_date: raw.start_date, duration_weeks: durationWeeks, ...(raw.event && { event: raw.event }), overview: raw.overview, sessions },
+        program: { name: raw.name.trim(), mode: raw.mode, start_date: raw.start_date, duration_weeks: durationWeeks, events, overview: raw.overview, sessions },
         error: null,
     };
 }

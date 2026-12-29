@@ -2,13 +2,15 @@ import { Ionicons } from "@expo/vector-icons";
 import { loadAsync } from "expo-font";
 import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { addDays, parseISO } from "date-fns";
+import { DISPLAY, Text } from "../../components/text";
 import { Ring, WeekPlan } from "../../components/glance";
 import { Board, Button, Choices, KilometreBlocks, Panel, Screen, Section, SessionGlyph, type } from "../../components/ui";
 import { MiniBars } from "../../components/year-graphs";
 import { getLocalYYYYMMDD } from "../../lib/date-utils";
-import { DONE_MARKS, FIRST_LOOK, NUMBER_STYLES, PALETTES, SESSION_COLORS, surpriseLook } from "../../lib/look";
+import { useHardware } from "../../lib/hardware";
+import { BUILDS, DONE_MARKS, NUMBER_STYLES, PALETTES, READY_LOOKS, SESSION_COLORS, surpriseLook, type Look } from "../../lib/look";
 import { Colors, NUMBERS, useTheme } from "../../lib/theme";
 
 const names = <T extends object>(choices: T) => Object.keys(choices) as (keyof T & string)[];
@@ -42,15 +44,30 @@ function Sample() {
     );
 }
 
+/** A whole look as a little device: its screen, its three colours and its background. */
+function ReadyLook({ ready, scheme }: { ready: Look; scheme: "light" | "dark" }) {
+    const own = { ...Colors[scheme], ...PALETTES[ready.palette][scheme], ...SESSION_COLORS[ready.sessions][scheme] };
+    const keys = ready.build === "hardware", display = ready.numbers === "display";
+    return (
+        <View style={[styles.device, { backgroundColor: own.background, borderColor: own.rule, borderRadius: keys ? 8 : 18 }]}>
+            <Text style={{ fontFamily: NUMBER_STYLES[ready.numbers].family, fontSize: 26, lineHeight: 34, textAlign: "center", borderRadius: 4, color: display ? DISPLAY.lit : own.text, backgroundColor: display ? DISPLAY.back : "transparent" }}>125</Text>
+            <View style={styles.deviceKeys}>
+                {[own.tint, own.run, own.mixed].map((color) => <View key={color} style={{ flex: 1, height: 14, borderRadius: keys ? 3 : 7, backgroundColor: color, boxShadow: keys ? `0 2px 0 ${scheme === "dark" ? "#000000" : own.control}` : undefined }} />)}
+            </View>
+        </View>
+    );
+}
+
 /** Pictures to choose from, each with its name underneath. */
-function Pictures<T extends string>({ options, value, onChange, label, draw }: { options: T[]; value: T; onChange: (value: T) => void; label: (value: T) => string; draw: (value: T) => ReactNode }) {
+function Pictures<T extends string>({ options, value, onChange, label, draw }: { options: T[]; value: T | undefined; onChange: (value: T) => void; label: (value: T) => string; draw: (value: T) => ReactNode }) {
     const { colors } = useTheme();
+    const hardware = useHardware();
     return (
         <View accessibilityRole="radiogroup" style={styles.pictures}>
             {options.map((option) => {
                 const chosen = option === value;
                 return (
-                    <Pressable key={option} accessibilityRole="radio" accessibilityLabel={label(option)} aria-checked={chosen} onPress={() => onChange(option)} style={({ pressed }) => [styles.picture, options.length === 4 && styles.half, { backgroundColor: colors.surface, borderColor: chosen ? colors.shape : colors.border, opacity: pressed ? 0.7 : 1 }]}>
+                    <Pressable key={option} accessibilityRole="radio" accessibilityLabel={label(option)} aria-checked={chosen} onPress={() => onChange(option)} style={({ pressed }) => [styles.picture, [2, 4].includes(options.length) && styles.half, { backgroundColor: colors.surface, borderColor: chosen ? colors.shape : colors.border, opacity: pressed && !hardware ? 0.7 : 1 }, hardware && { ...hardware.key(pressed || chosen), borderWidth: 2, ...(chosen && { borderColor: colors.shape }) }]}>
                         <View style={styles.drawing}>{draw(option)}</View>
                         <Text numberOfLines={1} style={[type.small, { color: chosen ? colors.text : colors.secondaryText, fontWeight: chosen ? "700" : "400" }]}>{label(option)}</Text>
                     </Pressable>
@@ -64,7 +81,7 @@ export default function LookPage() {
     const { t } = useTranslation();
     const { colors, isDark, themeMode, setThemeMode, look, changeLook } = useTheme();
     const scheme = isDark ? "dark" : "light";
-    const untouched = names(FIRST_LOOK).every((part) => look[part] === FIRST_LOOK[part]);
+    const ready = names(READY_LOOKS).find((name) => names(look).every((part) => look[part] === READY_LOOKS[name][part]));
 
     // Every number style is drawn here, so all of them are needed.
     useEffect(() => {
@@ -78,9 +95,20 @@ export default function LookPage() {
                     <Sample />
                     <View style={styles.actions}>
                         <Button label={t("app.look.surprise")} onPress={() => changeLook(surpriseLook(look))} />
-                        {untouched ? null : <Button label={t("app.look.reset")} kind="quiet" onPress={() => changeLook(FIRST_LOOK)} />}
                     </View>
                 </Panel>
+                <Section title={t("app.look.ready")}>
+                    <Pictures
+                        options={names(READY_LOOKS)}
+                        value={ready}
+                        onChange={(name) => changeLook(READY_LOOKS[name])}
+                        label={(name) => t(`app.look.ready_looks.${name}`)}
+                        draw={(name) => <ReadyLook ready={READY_LOOKS[name]} scheme={scheme} />}
+                    />
+                </Section>
+                <Section column="right" title={t("app.look.build")}>
+                    <Choices value={look.build} onChange={(build) => changeLook({ build })} options={names(BUILDS).map((value) => ({ value, label: t(`app.look.builds.${value}`) }))} />
+                </Section>
                 <Section column="right" title={t("app.look.palette")}>
                     <Pictures
                         options={names(PALETTES)}
@@ -153,7 +181,9 @@ const styles = StyleSheet.create({
     pictures: { flexDirection: "row", flexWrap: "wrap", gap: 10, marginTop: 8 },
     picture: { flexGrow: 1, flexBasis: 92, maxWidth: 180, minHeight: 92, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 12, paddingHorizontal: 6, borderRadius: 14, borderWidth: 2 },
     half: { flexBasis: "40%", maxWidth: "none" as any },
-    drawing: { height: 52, alignItems: "center", justifyContent: "center" },
+    device: { width: 118, borderWidth: 1.5, padding: 9, gap: 8 },
+    deviceKeys: { flexDirection: "row", gap: 5 },
+    drawing: { minHeight: 52, alignItems: "center", justifyContent: "center" },
     swatch: { width: 52, height: 52, borderRadius: 26, borderWidth: 1.5, alignItems: "center", justifyContent: "center" },
     marks: { flexDirection: "row", alignItems: "center", gap: 8 },
     done: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center" },

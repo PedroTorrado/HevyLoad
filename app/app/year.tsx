@@ -1,8 +1,9 @@
 import { addDays, parseISO } from "date-fns";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "../../components/text";
 import { ActivityCalendar } from "../../components/activity-calendar";
 import { Board, IconButton, Loading, Notice, Panel, Screen, Section, type, useDateText, useIsPhone } from "../../components/ui";
 import { Dots, MiniBars, Race, Tile, Tiles, WeekdayBubbles, YearWheel } from "../../components/year-graphs";
@@ -13,6 +14,7 @@ import { hoursText as hours, summarizeYear, trainingYears } from "../../lib/year
 /** The year in pictures: numbers and one or two words, no sentences. */
 export default function YearPage() {
     const router = useRouter();
+    const { year: asked } = useLocalSearchParams<{ year?: string }>();
     const { t, i18n } = useTranslation();
     const colors = useThemeColor();
     const dateText = useDateText();
@@ -33,7 +35,7 @@ export default function YearPage() {
     useFocusEffect(useCallback(() => { load(); }, [load]));
 
     const years = useMemo(() => trainingYears(workouts ?? []), [workouts]);
-    const year = picked || years[0];
+    const year = picked || years.find((item) => String(item) === asked) || years[0];
     const stats = useMemo(() => workouts && year ? summarizeYear(workouts, year) : null, [workouts, year]);
 
     if (!workouts || !stats) {

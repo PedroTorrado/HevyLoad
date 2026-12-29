@@ -1,7 +1,9 @@
 import { getDayOfYear, parseISO } from "date-fns";
 import { useEffect, useState, type ReactNode } from "react";
-import { AccessibilityInfo, Platform, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, Platform, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Svg, { Circle, Line, Path, Text as SvgText } from "react-native-svg";
+import { useHardware } from "../lib/hardware";
+import { Text } from "./text";
 import { NUMBERS, useThemeColor } from "../lib/theme";
 import type { YearWeek } from "../lib/year-stats";
 import { GAP, type, useDateText, useIsPhone, useIsWide } from "./ui";
@@ -99,22 +101,48 @@ export function YearWheel({ year, weeks, total, label, hours, summary }: { year:
     );
 }
 
+/** The year wheel as a small picture, for a link to the whole year. */
+export function SmallYearWheel({ weeks, size }: { weeks: YearWeek[]; size: number }) {
+    const colors = useThemeColor();
+    const grown = useGrow();
+    const most = Math.max(...weeks.map((week) => week.run + week.other), 1);
+    const inner = 62, reach = 92, edge = MIDDLE - inner - reach - 5;
+    return (
+        <View accessible={false}>
+            <Svg width={size} height={size} viewBox={`${edge} ${edge} ${BOX - 2 * edge} ${BOX - 2 * edge}`}>
+                {weeks.map((week) => {
+                    const angle = angleOf(week.first) + (2.5 / 366) * 2 * Math.PI;
+                    const strength = inner + (week.other / most) * reach * grown;
+                    const from = at(angle, inner), middle = at(angle, strength), to = at(angle, strength + (week.run / most) * reach * grown);
+                    return [
+                        week.run + week.other < 1 ? <Circle key={`${week.first}-none`} cx={from.x} cy={from.y} r={3} fill={colors.secondary} /> : null,
+                        week.run >= 1 ? <Line key={`${week.first}-run`} x1={middle.x} y1={middle.y} x2={to.x} y2={to.y} stroke={colors.run} strokeWidth={7} strokeLinecap="round" /> : null,
+                        week.other >= 1 ? <Line key={`${week.first}-other`} x1={from.x} y1={from.y} x2={middle.x} y2={middle.y} stroke={colors.tint} strokeWidth={7} strokeLinecap="round" /> : null,
+                    ];
+                })}
+            </Svg>
+        </View>
+    );
+}
+
 /** A number, one or two words and a picture. Only tiles that can be tapped are in a box. `corner` is for a change, `selected` for tiles that choose something. */
-export function Tile({ value, label, corner, selected, full = false, onPress, children }: { value: string; label: string; corner?: ReactNode; selected?: boolean; /** The whole width on a phone. */ full?: boolean; onPress?: () => void; children?: ReactNode }) {
+export function Tile({ value, label, corner, mark, color, selected, full = false, onPress, children }: { value: string; label: string; corner?: ReactNode; /** A picture above the number, with the corner next to it. */ mark?: ReactNode; /** Of the edge while it is selected. */ color?: string; selected?: boolean; /** The whole width on a phone. */ full?: boolean; onPress?: () => void; children?: ReactNode }) {
     const colors = useThemeColor();
     const phone = useIsPhone();
+    const hardware = useHardware();
     return (
         <Pressable
             accessibilityRole={onPress ? "button" : undefined}
             accessibilityState={selected === undefined ? undefined : { selected }}
             disabled={!onPress}
             onPress={onPress}
-            style={({ pressed }) => [styles.tile, onPress ? [styles.tileBox, phone && styles.tilePhone, { backgroundColor: colors.surface, borderColor: selected ? colors.shape : colors.border }] : { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: 10 }, phone && full && { flexBasis: "100%" }, { opacity: pressed ? 0.7 : 1 }]}
+            style={({ pressed }) => [styles.tile, onPress ? [styles.tileBox, phone && styles.tilePhone, { backgroundColor: colors.surface, borderColor: selected ? color ?? colors.shape : colors.border }] : { borderTopWidth: 1, borderTopColor: colors.rule, paddingTop: 10 }, phone && full && { flexBasis: "100%" }, { opacity: pressed && !hardware ? 0.7 : 1 }, onPress && hardware && { ...hardware.key(pressed || Boolean(selected)), ...(selected && { borderColor: color ?? colors.text, borderWidth: 1.5 }) }]}
         >
+            {mark ? <View style={styles.tileMark}>{mark}{corner}</View> : null}
             <Text style={[phone ? styles.valuePhone : styles.value, { color: colors.text }]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
             <View style={styles.tileLabel}>
                 <Text style={[type.small, { flexShrink: 1, color: colors.secondaryText }]}>{label}</Text>
-                {corner}
+                {mark ? null : corner}
             </View>
             {children ? <View style={styles.picture}>{children}</View> : null}
         </Pressable>
@@ -211,6 +239,7 @@ const styles = StyleSheet.create({
     tile: { flexGrow: 1, flexShrink: 1, flexBasis: "40%", minWidth: 0 },
     tileBox: { padding: 18, borderRadius: 14, borderWidth: 1.5 },
     tilePhone: { padding: 14 },
+    tileMark: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 8, marginBottom: 6 },
     tileLabel: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", columnGap: 10 },
     value: { fontFamily: NUMBERS, fontSize: 46, lineHeight: 56, fontVariant: ["tabular-nums"] },
     valuePhone: { fontFamily: NUMBERS, fontSize: 38, lineHeight: 46, fontVariant: ["tabular-nums"] },

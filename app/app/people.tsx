@@ -1,7 +1,8 @@
 import * as Clipboard from "expo-clipboard";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, Share, StyleSheet, Text, View } from "react-native";
+import { Platform, Share, StyleSheet, View } from "react-native";
+import { Text } from "../../components/text";
 import { Form } from "../../components/form";
 import { Button, Field, IconButton, Loading, Notice, Panel, Row, Screen, Section, type, useDateText } from "../../components/ui";
 import { canInvite, createInvite, loadInvites, removeInvite, type Invite } from "../../lib/invites";

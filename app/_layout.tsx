@@ -5,7 +5,7 @@ import { DefaultTheme, ThemeProvider as NavigationTheme } from "@react-navigatio
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import "./../lib/i18n"; 
+import { adoptAccountLanguage, restoreLanguage } from "../lib/i18n";
 import { AuthPage } from "../components/auth-page";
 import { isConfigured, supabase } from "../lib/supabase";
 import { StatusBar } from "expo-status-bar";
@@ -43,6 +43,9 @@ function RootLayoutNav() {
 
         return () => subscription.unsubscribe();
     }, []);
+
+    const userId = session?.user.id;
+    useEffect(() => { if (userId) adoptAccountLanguage(userId); }, [userId]);
 
     useEffect(() => {
         if (loading) return;
@@ -86,10 +89,13 @@ function SetupNeeded() {
 export default function RootLayout() {
     // Until it arrives, numbers are drawn in the usual lettering.
     useFonts({ [NUMBER_STYLES.tall.family]: NUMBER_STYLES.tall.file });
+    // Nothing is drawn before the language is known, so the page never switches in front of the reader.
+    const [ready, setReady] = useState(false);
+    useEffect(() => { restoreLanguage().finally(() => setReady(true)); }, []);
     return (
         <ThemeProvider>
             <PreferencesProvider>
-                {isConfigured ? <RootLayoutNav /> : <SetupNeeded />}
+                {!ready ? null : isConfigured ? <RootLayoutNav /> : <SetupNeeded />}
             </PreferencesProvider>
         </ThemeProvider>
     );

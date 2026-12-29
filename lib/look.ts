@@ -19,6 +19,10 @@ export const PALETTES = {
         light: { background: "#F1F1F1", surface: "#FDFDFD", card: "#FDFDFD", secondaryBackground: "#F7F7F7", text: "#3A3A3A", shape: "#666666", rule: "#BFBFBF", secondaryText: "#5C5C5C", accentText: "#5C5C5C", border: "#D6D6D6", control: "#828282", primary: "#3A3A3A", secondary: "#DCDCDC" },
         dark: { background: "#000000", surface: "#1A1A1A", card: "#1A1A1A", secondaryBackground: "#101010", text: "#F7F7F7", shape: "#CFCFCF", rule: "#4A4A4A", secondaryText: "#B3B3B3", accentText: "#B3B3B3", border: "#333333", control: "#8A8A8A", primary: "#F7F7F7", secondary: "#2C2C2C" },
     },
+    aluminium: {
+        light: { background: "#E2E2DE", surface: "#F3F3F0", card: "#F3F3F0", secondaryBackground: "#EAEAE6", text: "#1C1C1E", shape: "#3A3A3D", rule: "#8E8E8A", secondaryText: "#55555A", accentText: "#55555A", border: "#BDBDB8", control: "#7C7C7A", primary: "#1C1C1E", secondary: "#CBCBC6", error: "#C20013", success: "#14692B", suggestion: "#FFD94A" },
+        dark: { background: "#141416", surface: "#2A2A2D", card: "#2A2A2D", secondaryBackground: "#1D1D20", text: "#F2F2EE", shape: "#D6D6D2", rule: "#5A5A5E", secondaryText: "#B2B2B0", accentText: "#B2B2B0", border: "#3C3C40", control: "#8A8A8C", primary: "#F2F2EE", secondary: "#38383D" },
+    },
 } as const;
 
 /**
@@ -30,7 +34,20 @@ export const SESSION_COLORS = {
     dusk: { light: { tint: "#6D3BC9", run: "#C2570A", mixed: "#0E8FA0" }, dark: { tint: "#9A6BFF", run: "#E0812F", mixed: "#12A3A3" } },
     candy: { light: { tint: "#C21E6B", run: "#A06A00", mixed: "#2B7BD6" }, dark: { tint: "#E8539A", run: "#C08A00", mixed: "#3D8BFF" } },
     berry: { light: { tint: "#5B3FC4", run: "#C2255C", mixed: "#A06A00" }, dark: { tint: "#8F63F0", run: "#E8539A", mixed: "#C08A00" } },
+    knobs: { light: { tint: "#1558C0", run: "#D63E0A", mixed: "#0A9080" }, dark: { tint: "#3F8CFF", run: "#FF5A2B", mixed: "#00A3AD" } },
 } as const;
+
+/**
+ * Sleep, heart and energy on the Health page. There is a set for each set of session colours, so that none of them
+ * looks like a session or like done.
+ */
+export const HEALTH_COLORS = {
+    classic: { light: { sleep: "#6D28C9", heart: "#C41E63", energy: "#0089BD" }, dark: { sleep: "#A97BFF", heart: "#FF5C8D", energy: "#36C5F0" } },
+    dusk: { light: { sleep: "#23409E", heart: "#C41E63", energy: "#2684E0" }, dark: { sleep: "#6F8FEA", heart: "#FF6A8E", energy: "#5CCBFF" } },
+    candy: { light: { sleep: "#6D28C9", heart: "#A8321E", energy: "#008A96" }, dark: { sleep: "#A97BFF", heart: "#FF7A62", energy: "#35CFD8" } },
+    berry: { light: { sleep: "#0F5180", heart: "#A839DE", energy: "#028A9B" }, dark: { sleep: "#4C9BFF", heart: "#E9A0FF", energy: "#22C7B2" } },
+    knobs: { light: { sleep: "#6D28C9", heart: "#B5186A", energy: "#0084B8" }, dark: { sleep: "#B08AFF", heart: "#FF5FA8", energy: "#4CCBF5" } },
+} as const satisfies Record<keyof typeof SESSION_COLORS, unknown>;
 
 /** Lettering for the big numbers. They are all narrow, so a long number fits whichever is chosen. */
 export const NUMBER_STYLES = {
@@ -38,21 +55,33 @@ export const NUMBER_STYLES = {
     stencil: { family: "BigShouldersStencil", file: require("@expo-google-fonts/big-shoulders-stencil/800ExtraBold/BigShouldersStencil_800ExtraBold.ttf") },
     scoreboard: { family: "Jersey15", file: require("@expo-google-fonts/jersey-15/400Regular/Jersey15_400Regular.ttf") },
     chalk: { family: "CaveatBrush", file: require("@expo-google-fonts/caveat-brush/400Regular/CaveatBrush_400Regular.ttf") },
+    /** Digits only, on a small screen when they are big. Letters are in the usual lettering. */
+    display: { family: "HevyDisplay", file: require("../assets/fonts/Display.ttf") },
 } as const;
 
 /** What stands on the green circle of a session that is done. */
 export const DONE_MARKS = { tick: "checkmark", star: "star", flame: "flame", bolt: "flash", rocket: "rocket", paw: "paw" } as const;
 
+/** How things are made: soft and round, or with keys, lamps and printed labels like a machine. */
+export const BUILDS = { soft: {}, hardware: {} } as const;
+
 export interface Look {
+    build: keyof typeof BUILDS;
     palette: keyof typeof PALETTES;
     sessions: keyof typeof SESSION_COLORS;
     numbers: keyof typeof NUMBER_STYLES;
     done: keyof typeof DONE_MARKS;
 }
 
-export const FIRST_LOOK: Look = { palette: "slate", sessions: "classic", numbers: "tall", done: "tick" };
+export const FIRST_LOOK: Look = { build: "soft", palette: "slate", sessions: "classic", numbers: "tall", done: "tick" };
 
-const CHOICES = { palette: PALETTES, sessions: SESSION_COLORS, numbers: NUMBER_STYLES, done: DONE_MARKS };
+/** Whole looks that go together, set with one tap. */
+export const READY_LOOKS = {
+    original: FIRST_LOOK,
+    machine: { build: "hardware", palette: "aluminium", sessions: "knobs", numbers: "display", done: "tick" },
+} as const satisfies Record<string, Look>;
+
+const CHOICES = { build: BUILDS, palette: PALETTES, sessions: SESSION_COLORS, numbers: NUMBER_STYLES, done: DONE_MARKS };
 
 /** A saved look, with anything missing or no longer offered put back to how the app starts. */
 export function readLook(saved: string | null): Look {

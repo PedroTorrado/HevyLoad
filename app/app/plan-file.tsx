@@ -4,7 +4,8 @@ import { File } from "expo-file-system";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Platform, StyleSheet, Text, TextInput, View } from "react-native";
+import { Platform, StyleSheet, TextInput, View } from "react-native";
+import { Text } from "../../components/text";
 import { Button, Screen, Section, type, useDateText } from "../../components/ui";
 import { PLAN_REQUEST } from "../../lib/plan-request";
 import { extractJsonFromResponse, validateImportedProgram, type CalendarProgram, type ImportedCalendarProgram } from "../../lib/program-calendar";
@@ -25,7 +26,6 @@ async function savePlan(plan: ImportedCalendarProgram, replaceId?: string) {
     }
     const { data: program, error } = await supabase.from("calendar_programs").insert({
         user_id: user.id, name: plan.name, mode: plan.mode, start_date: plan.start_date, duration_weeks: plan.duration_weeks, source_prompt: "", definition: plan,
-        event_name: plan.event?.name.trim() ?? null, event_date: plan.event?.date ?? null,
     }).select("id").single();
     if (error) throw error;
     const rows = plan.sessions.map((session) => {
@@ -36,19 +36,23 @@ async function savePlan(plan: ImportedCalendarProgram, replaceId?: string) {
             status: done?.status ?? "planned", completion_notes: done?.completion_notes ?? null, completed_at: done?.completed_at ?? null,
         };
     });
-    if (rows.length) {
-        const { error: sessionError } = await supabase.from("calendar_sessions").insert(rows);
-        if (sessionError) {
-            // Don't leave an empty plan behind.
-            await supabase.from("calendar_programs").delete().eq("id", program.id);
-            throw sessionError;
+    const events = (plan.events ?? []).map(({ date, ...event }) => ({ ...event, event_date: date, user_id: user.id, program_id: program.id }));
+    try {
+        if (events.length) {
+            const { error: eventsError } = await supabase.from("calendar_program_events").insert(events);
+            if (eventsError) throw eventsError;
         }
-        // The goals come from the plan's test days.
+        if (rows.length) {
+            const { error: sessionError } = await supabase.from("calendar_sessions").insert(rows);
+            if (sessionError) throw sessionError;
+        }
+        // The goals come from the plan's test days and its events.
         const { error: goalsError } = await supabase.rpc("plan_derive_targets", { p_program_id: program.id, p_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" });
-        if (goalsError) {
-            await supabase.from("calendar_programs").delete().eq("id", program.id);
-            throw goalsError;
-        }
+        if (goalsError) throw goalsError;
+    } catch (failure) {
+        // Don't leave half a plan behind.
+        await supabase.from("calendar_programs").delete().eq("id", program.id);
+        throw failure;
     }
     if (replaceId) {
         const { error: deleteError } = await supabase.from("calendar_programs").delete().eq("id", replaceId);
@@ -143,9 +147,12 @@ export default function PlanFile() {
             const { data, error } = await supabase.from("calendar_sessions")
                 .select("session_date, mode, title, details, status, completion_notes, completed_at").eq("program_id", program.id).order("session_date");
             if (error) throw error;
+            const { data: events, error: eventsError } = await supabase.from("calendar_program_events")
+                .select("name, date:event_date, location, category, target").eq("program_id", program.id).order("event_date");
+            if (eventsError) throw eventsError;
             const json = JSON.stringify({
                 name: program.name, mode: program.mode, start_date: program.start_date, duration_weeks: program.duration_weeks,
-                ...(program.event_name && program.event_date && { event: { name: program.event_name, date: program.event_date } }), overview: program.definition?.overview,
+                events, overview: program.definition?.overview,
                 sessions: (data ?? []).map(({ session_date, ...session }) => ({ date: session_date, ...session })),
             }, null, 2);
             if (Platform.OS === "web") {

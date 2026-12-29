@@ -1,12 +1,18 @@
 import { getLocalYYYYMMDD } from "./date-utils";
+import type { PlanEvent } from "./plan-events";
 import { currentUser, supabase } from "./supabase";
 
 export type GoalStatus = "achieved" | "ahead" | "on_track" | "in_progress" | "behind" | "no_data";
 
 export interface PlanGoal {
     id: string;
-    kind: "lift_rm" | "run_time" | "custom";
+    /** A race_time goal is the finish time of an event, whatever is done in it. */
+    kind: "lift_rm" | "run_time" | "race_time" | "custom";
     label: string;
+    /** For a lift_rm goal: the lift, for how many reps, and the lifter's max now. Missing until the database update is applied. */
+    exercise?: string | null;
+    reps?: number | null;
+    max_kg?: number | null;
     direction: "increase" | "decrease";
     target: number;
     target_text: string;
@@ -29,6 +35,9 @@ export interface PlanAchievement {
 
 export interface PlanProgress {
     start_date: string;
+    /** The next event first, past ones last. */
+    events: (PlanEvent & { id: string; days_to_event: number })[];
+    /** The next event, or else the last one. Without events, the plan itself and its last day. */
     event_name: string;
     event_date: string;
     days_to_event: number;
@@ -69,6 +78,17 @@ export function groupGoalsByDate(goals: PlanGoal[]): { date: string; goals: Plan
     for (const goal of goals) byDate.set(goal.target_date, [...(byDate.get(goal.target_date) ?? []), goal]);
     return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, items]) => ({ date, goals: items }));
 }
+
+/** The next strength goal of each lift that a workout has, in the order of the workout. */
+export function liftGoals(goals: PlanGoal[], exercises: { name: string }[] | undefined, date: string): PlanGoal[] {
+    const lifts = [...new Set((exercises ?? []).map((item) => liftName(item.name)))];
+    return lifts.flatMap((lift) => goals
+        .filter((goal) => goal.kind === "lift_rm" && goal.exercise === lift && goal.max_kg && goal.status !== "achieved" && goal.target_date >= date)
+        .sort((a, b) => a.target_date.localeCompare(b.target_date)).slice(0, 1));
+}
+
+/** "Bench Press (Barbell): top triple" is the lift "Bench Press (Barbell)". */
+export const liftName = (exercise: string) => exercise.split(":")[0].trim();
 
 export function formatSeconds(totalSeconds: number): string {
     const total = Math.round(totalSeconds);

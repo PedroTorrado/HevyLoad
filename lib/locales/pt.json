@@ -87,6 +87,15 @@
       "expired": "O tempo pode ter acabado. Volte ao Claude e ligue o HevyLoad novamente.",
       "refused_title": "Não foi ligado",
       "refused": "Este pedido não veio do Claude, por isso o HevyLoad parou-o. Nada foi partilhado."
+    },
+    "error": {
+      "credentials": "O e-mail e a palavra-passe não correspondem. Verifique ambos e tente novamente.",
+      "no_password": "Introduza a palavra-passe.",
+      "same_password": "Esta já é a sua palavra-passe. Escolha outra.",
+      "weak_password": "Esta palavra-passe é demasiado fácil de adivinhar. Escolha outra.",
+      "too_many": "Demasiadas tentativas. Aguarde uns minutos e tente novamente.",
+      "connection": "Não foi possível contactar o HevyLoad. Verifique a ligação e tente novamente.",
+      "other": "Não resultou. Tente novamente dentro de momentos."
     }
   },
   "app": {
@@ -235,7 +244,9 @@
       "not_set": "Por definir",
       "plate_hint": "Usado quando a app mostra como carregar a barra.",
       "plate_20": "Azul, 20 kg",
-      "plate_25": "Vermelho, 25 kg"
+      "plate_25": "Vermelho, 25 kg",
+      "error": "Não foi possível carregar os seus dados. Verifique a ligação e tente novamente.",
+      "save_failed": "Não foi guardado. Verifique a ligação e tente novamente."
     },
     "milestones": {
       "title": "Recordes",
@@ -262,7 +273,8 @@
         "ahead": "Adiantado, com {{value}}.",
         "on_track": "No bom caminho, com {{value}}.",
         "in_progress": "Agora em {{value}}.",
-        "behind": "Atrasado, com {{value}}."
+        "behind": "Atrasado, com {{value}}.",
+        "result": "Terminou em {{value}}."
       },
       "achievements": "Conquistas",
       "no_targets": "Este plano ainda não tem metas.",
@@ -283,7 +295,8 @@
         "ahead": "Adiantado",
         "on_track": "No caminho certo",
         "in_progress": "Agora",
-        "behind": "Atrasado"
+        "behind": "Atrasado",
+        "result": "Resultado"
       }
     },
     "suggestions": {
@@ -383,6 +396,9 @@
       "accept": "Aceitar",
       "decline": "Recusar",
       "undo": "Anular",
+      "undo_ask": "Anular esta alteração ao plano?",
+      "undo_yes": "Anular",
+      "undo_no": "Manter",
       "whole_plan": "Todo o plano",
       "evidence": "Com base em {{text}}",
       "failed": "Não foi guardado. Nada foi alterado. Tente novamente.",
@@ -393,6 +409,10 @@
       "rest": "Descanso",
       "today": "Hoje",
       "minutes": "cerca de {{count}} min",
+      "guide": "cerca de {{load}}",
+      "effort": "RPE {{rpe}}, {{reps}} repetições em reserva",
+      "goal_now": "estimativa atual: {{weight}} kg",
+      "better": "Os seus registos indicam {{weight}} kg",
       "exercises_one": "{{count}} exercício",
       "exercises_many": "{{count}} exercícios",
       "exercises_other": "{{count}} exercícios",
@@ -444,6 +464,7 @@
       "around": "Aquecimento e retorno à calma",
       "mixed": "Misto",
       "test": "Teste",
+      "events": "Provas",
       "done": "Sessões feitas",
       "planned_time": "Tempo previsto",
       "planned_run": "Corrida prevista",
@@ -512,7 +533,10 @@
       "weight_chart_other": "Peso corporal ao longo do tempo, {{count}} pesagens",
       "no_weight": "Nenhuma pesagem neste período.",
       "days": "Todos os dias de treino",
-      "total": "Melhor total de sempre nos três levantamentos",
+      "total_year": "Melhor total nos três levantamentos em {{year}}",
+      "total_recent": "Melhor total nos três levantamentos nos últimos 12 meses",
+      "best_year": "Melhores levantamentos em {{year}}",
+      "best_recent": "Melhores levantamentos nos últimos 12 meses",
       "muscles": "Para onde foram as séries",
       "exercises": "Exercícios mais treinados",
       "all_records": "Ver todos os recordes",
@@ -736,32 +760,44 @@
     },
     "look": {
       "title": "Ao seu gosto",
-      "row": "Cores, estilo dos números e marca de feito",
+      "row": "Aspetos prontos a usar, cores e números",
       "hint": "Fica guardado neste dispositivo, por isso o telemóvel e o computador podem ter aspetos diferentes.",
       "surprise": "Surpreenda-me",
-      "reset": "Voltar ao início",
       "mode": "Claro ou escuro",
+      "ready": "Prontos a usar",
+      "ready_looks": {
+        "original": "Original",
+        "machine": "Máquina"
+      },
+      "build": "Construção",
+      "builds": {
+        "soft": "Suave",
+        "hardware": "Aparelho"
+      },
       "palette": "Fundo",
       "palettes": {
         "slate": "Ardósia",
         "sand": "Areia",
         "plum": "Ameixa",
         "moss": "Musgo",
-        "iron": "Ferro"
+        "iron": "Ferro",
+        "aluminium": "Alumínio"
       },
       "sessions": "Cores das sessões",
       "session_sets": {
         "classic": "Clássico",
         "dusk": "Crepúsculo",
         "candy": "Doce",
-        "berry": "Amora"
+        "berry": "Amora",
+        "knobs": "Botões"
       },
       "numbers": "Números",
       "number_styles": {
         "tall": "Alto",
         "stencil": "Stencil",
         "scoreboard": "Marcador",
-        "chalk": "Giz"
+        "chalk": "Giz",
+        "display": "Visor"
       },
       "done": "Marca de feito",
       "done_marks": {

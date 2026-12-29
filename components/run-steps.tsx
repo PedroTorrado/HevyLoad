@@ -1,14 +1,16 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { useHardware } from "../lib/hardware";
+import { Text } from "./text";
 import { describeStep, describeSteps, type RunStep, type RunSteps } from "../cloudflare/run-steps.mjs";
 import { garminProblem, garminState, sendToGarmin, type GarminSendResult } from "../lib/garmin-workouts";
 import type { PlanSession } from "../lib/plan";
 import { useKindColor, useThemeColor } from "../lib/theme";
 import { Button, type, useDateText } from "./ui";
 
-/** A run's steps: the whole run in a sentence, then each part. Running is drawn in the running colour, the rest in grey. */
+/** A run's steps, one line each. Running is drawn in the running colour, the rest in grey. */
 export function StepList({ steps }: { steps: RunSteps }) {
     const { i18n } = useTranslation();
     const colors = useThemeColor();
@@ -21,7 +23,6 @@ export function StepList({ steps }: { steps: RunSteps }) {
     );
     return (
         <View style={{ marginTop: 14 }}>
-            <Text style={[type.strong, { color: colors.text, marginBottom: 6 }]}>{describeSteps(steps, i18n.language)}</Text>
             {steps.map((step, index) => step.type === "repeat" ? (
                 <View key={index} style={styles.repeat}>
                     <Text style={[type.strong, styles.count, { color: colors.text }]}>{step.count} ×</Text>
@@ -36,6 +37,7 @@ export function StepList({ steps }: { steps: RunSteps }) {
 export function GarminSend({ session }: { session: PlanSession }) {
     const { t, i18n } = useTranslation();
     const colors = useThemeColor();
+    const hardware = useHardware();
     const dateText = useDateText();
     const [state, setState] = useState<"none" | "sent" | "changed" | null>(null);
     const [asking, setAsking] = useState(false);
@@ -65,7 +67,7 @@ export function GarminSend({ session }: { session: PlanSession }) {
 
     if (asking) {
         return (
-            <View style={[styles.ask, { backgroundColor: colors.suggestion }]}>
+            <View style={[styles.ask, { backgroundColor: colors.suggestion }, hardware?.panel]}>
                 <Text style={[type.strong, { color: colors.text }]}>{t("app.send.ask", { date: dateText(session.date, "EEEE d MMMM") })}</Text>
                 <Text style={[type.body, { color: colors.text, marginTop: 6 }]}>{session.title}</Text>
                 <Text style={[type.body, { color: colors.text }]}>{describeSteps(session.details!.run_steps!, i18n.language)}</Text>

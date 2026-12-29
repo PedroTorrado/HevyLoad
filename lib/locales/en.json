@@ -87,6 +87,15 @@
       "expired": "It may have run out of time. Go back to Claude and connect HevyLoad again.",
       "refused_title": "Not connected",
       "refused": "This request didn't come from Claude, so HevyLoad stopped it. Nothing was shared."
+    },
+    "error": {
+      "credentials": "That email and password don't match. Check both and try again.",
+      "no_password": "Enter your password.",
+      "same_password": "This is already your password. Choose another one.",
+      "weak_password": "This password is too easy to guess. Choose another one.",
+      "too_many": "Too many tries. Wait a few minutes, then try again.",
+      "connection": "HevyLoad couldn't be reached. Check your connection and try again.",
+      "other": "That didn't work. Try again in a moment."
     }
   },
   "app": {
@@ -231,7 +240,9 @@
       "not_set": "Not set",
       "plate_hint": "Used when the app shows how to load the bar.",
       "plate_20": "Blue, 20 kg",
-      "plate_25": "Red, 25 kg"
+      "plate_25": "Red, 25 kg",
+      "error": "Your details couldn't be loaded. Check your connection and try again.",
+      "save_failed": "That didn't save. Check your connection and try again."
     },
     "milestones": {
       "title": "Records",
@@ -256,7 +267,8 @@
         "ahead": "Ahead of schedule at {{value}}.",
         "on_track": "On track at {{value}}.",
         "in_progress": "Now at {{value}}.",
-        "behind": "Behind schedule at {{value}}."
+        "behind": "Behind schedule at {{value}}.",
+        "result": "Finished in {{value}}."
       },
       "achievements": "Achievements",
       "no_targets": "This plan has no targets yet.",
@@ -276,7 +288,8 @@
         "ahead": "Ahead",
         "on_track": "On track",
         "in_progress": "Now",
-        "behind": "Behind"
+        "behind": "Behind",
+        "result": "Result"
       }
     },
     "suggestions": {
@@ -374,6 +387,9 @@
       "accept": "Accept",
       "decline": "Decline",
       "undo": "Undo",
+      "undo_ask": "Undo this change to your plan?",
+      "undo_yes": "Undo it",
+      "undo_no": "Keep it",
       "whole_plan": "Whole plan",
       "evidence": "Based on {{text}}",
       "failed": "That didn't save. Nothing was changed. Try again.",
@@ -384,6 +400,10 @@
       "rest": "Rest",
       "today": "Today",
       "minutes": "about {{count}} min",
+      "guide": "about {{load}}",
+      "effort": "RPE {{rpe}}, {{reps}} reps in reserve",
+      "goal_now": "estimated {{weight}} kg now",
+      "better": "Your sets say {{weight}} kg",
       "exercises_one": "{{count}} exercise",
       "exercises_other": "{{count}} exercises",
       "at": "at {{pace}}",
@@ -434,6 +454,7 @@
       "around": "Warm-up and cool-down",
       "mixed": "Mixed",
       "test": "Test",
+      "events": "Events",
       "done": "Sessions done",
       "planned_time": "Planned time",
       "planned_run": "Planned running",
@@ -496,7 +517,10 @@
       "weight_chart_other": "Bodyweight over time, {{count}} weigh-ins",
       "no_weight": "No weigh-ins in this period.",
       "days": "Every training day",
-      "total": "Best three-lift total ever",
+      "total_year": "Best three-lift total in {{year}}",
+      "total_recent": "Best three-lift total in the last 12 months",
+      "best_year": "Best lifts in {{year}}",
+      "best_recent": "Best lifts in the last 12 months",
       "muscles": "Where the sets went",
       "exercises": "Most trained exercises",
       "all_records": "See every record",
@@ -716,32 +740,44 @@
     },
     "look": {
       "title": "Make it yours",
-      "row": "Colours, number style and done mark",
+      "row": "Ready-made looks, colours and numbers",
       "hint": "Saved on this device, so your phone and computer can each have their own look.",
       "surprise": "Surprise me",
-      "reset": "Back to the start",
       "mode": "Light or dark",
+      "ready": "Ready-made",
+      "ready_looks": {
+        "original": "Original",
+        "machine": "Machine"
+      },
+      "build": "Build",
+      "builds": {
+        "soft": "Soft",
+        "hardware": "Hardware"
+      },
       "palette": "Background",
       "palettes": {
         "slate": "Slate",
         "sand": "Sand",
         "plum": "Plum",
         "moss": "Moss",
-        "iron": "Iron"
+        "iron": "Iron",
+        "aluminium": "Aluminium"
       },
       "sessions": "Session colours",
       "session_sets": {
         "classic": "Classic",
         "dusk": "Dusk",
         "candy": "Candy",
-        "berry": "Berry"
+        "berry": "Berry",
+        "knobs": "Knobs"
       },
       "numbers": "Numbers",
       "number_styles": {
         "tall": "Tall",
         "stencil": "Stencil",
         "scoreboard": "Scoreboard",
-        "chalk": "Chalk"
+        "chalk": "Chalk",
+        "display": "Display"
       },
       "done": "Done mark",
       "done_marks": {

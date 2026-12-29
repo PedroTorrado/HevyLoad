@@ -3,7 +3,8 @@ import { differenceInCalendarDays, parseISO } from "date-fns";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
+import { Text } from "../../components/text";
 import { Ring, SessionMark } from "../../components/glance";
 import { GoalDetail, goalMode, goalName, GoalPicture, GoalState, GoalTrack } from "../../components/goal";
 import { Board, Figures, Loading, Notice, Screen, Section, type, useDateText, useIsPhone, WeekStrip } from "../../components/ui";
@@ -15,6 +16,7 @@ export default function Goals() {
     const { t } = useTranslation();
     const colors = useThemeColor();
     const phone = useIsPhone();
+    const { width } = useWindowDimensions();
     const [opened, setOpened] = useState("");
 
     const [loading, setLoading] = useState(true);
@@ -44,8 +46,20 @@ export default function Goals() {
         const today = new Date();
         const next = groups.find((group) => differenceInCalendarDays(parseISO(group.date), today) >= 0 && group.goals.some((goal) => goal.status !== "achieved"));
         const testWeeks = new Set(groups.map((group) => Math.floor(differenceInCalendarDays(parseISO(group.date), parseISO(progress.start_date)) / 7) + 1));
-        const left = Math.max(0, progress.days_to_event);
-        const length = differenceInCalendarDays(parseISO(progress.event_date), parseISO(progress.start_date));
+        const coming = progress.events.filter((event) => event.days_to_event >= 0);
+        const several = coming.length > 1;
+        // Two rings side by side on a phone, with the page edges and the gap taken off.
+        const size = several ? (phone ? Math.min(168, (width - 36 - 16) / 2) : 180) : phone ? 176 : 210;
+        const countdown = (name: string, date: string, days: number) => {
+            const left = Math.max(0, days);
+            const length = differenceInCalendarDays(parseISO(date), parseISO(progress.start_date));
+            return (
+                <Ring part={length > 0 ? 1 - left / length : 1} size={size} color={colors.shape} summary={t("app.goals.countdown", { count: left, event: name })}>
+                    <Text style={[styles.count, several && styles.countSmall, { color: colors.text }]}>{left}</Text>
+                    <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.goals.days", { count: left })}</Text>
+                </Ring>
+            );
+        };
         const reached = progress.targets.filter((goal) => goal.status === "achieved").length;
 
         const dayDistance = (date: string) => {
@@ -56,13 +70,18 @@ export default function Goals() {
 
         return (
             <Board>
-                <Section title={progress.event_name} hint={t("app.goals.weeks_hint")} action={<Text style={[type.small, { marginLeft: "auto", color: colors.secondaryText }]}>{formatDate(progress.event_date, "d MMM yyyy")}</Text>}>
-                    <View style={{ alignItems: "center", marginVertical: 10 }}>
-                        <Ring part={length > 0 ? 1 - left / length : 1} size={phone ? 176 : 210} color={colors.shape} summary={t("app.goals.countdown", { count: left, event: progress.event_name })}>
-                            <Text style={[styles.count, { color: colors.text }]}>{left}</Text>
-                            <Text style={[type.small, { color: colors.secondaryText }]}>{t("app.goals.days", { count: left })}</Text>
-                        </Ring>
-                    </View>
+                <Section title={several ? t("app.plan.events") : progress.event_name} hint={t("app.goals.weeks_hint")} action={several ? undefined : <Text style={[type.small, { marginLeft: "auto", color: colors.secondaryText }]}>{formatDate(progress.event_date, "d MMM yyyy")}</Text>}>
+                    {several ? (
+                        <View style={styles.events}>
+                            {coming.map((event) => (
+                                <View key={event.id} style={{ width: size, alignItems: "center" }}>
+                                    {countdown(event.name, event.date, event.days_to_event)}
+                                    <Text style={[type.strong, { marginTop: 10, textAlign: "center", color: colors.text }]}>{event.name}</Text>
+                                    <Text style={[type.small, { textAlign: "center", color: colors.secondaryText }]}>{formatDate(event.date, "d MMM yyyy")}</Text>
+                                </View>
+                            ))}
+                        </View>
+                    ) : <View style={{ alignItems: "center", marginVertical: 10 }}>{countdown(progress.event_name, progress.event_date, progress.days_to_event)}</View>}
                     <WeekStrip weeks={stats.weeks} current={stats.week} tall={testWeeks} />
                     <View style={{ marginTop: 18 }}>
                         <Figures small items={[
@@ -87,7 +106,7 @@ export default function Goals() {
                                 <SessionMark mode={goalMode(goal)} done={goal.status === "achieved"} />
                                 <View style={{ flex: 1 }}>
                                     <Text style={[type.strong, { color: colors.text }]}>{goalName(goal)}</Text>
-                                    <Text style={[type.small, { color: colors.secondaryText }]}>{[formatDate(goal.target_date, "d MMM"), goal.status === "no_data" ? "" : t(`app.goals.short.${goal.status}`).toLowerCase()].filter(Boolean).join(", ")}</Text>
+                                    <Text style={[type.small, { color: colors.secondaryText }]}>{[formatDate(goal.target_date, "d MMM"), goal.status === "no_data" ? "" : t(`app.goals.short.${goal.kind === "race_time" && goal.status !== "achieved" ? "result" : goal.status}`).toLowerCase()].filter(Boolean).join(", ")}</Text>
                                 </View>
                                 <Text style={[type.count, { color: colors.text }]}>{goal.target_text}</Text>
                                 <Ionicons name={opened === goal.id ? "chevron-up" : "chevron-down"} size={16} color={colors.secondaryText} />
@@ -124,6 +143,8 @@ export default function Goals() {
 
 const styles = StyleSheet.create({
     count: { fontFamily: NUMBERS, fontSize: 84, lineHeight: 82 },
+    countSmall: { fontSize: 66, lineHeight: 66 },
+    events: { flexDirection: "row", flexWrap: "wrap", justifyContent: "center", columnGap: 16, rowGap: 22, marginTop: 10, marginBottom: 26 },
     target: { gap: 10, borderTopWidth: 1, paddingVertical: 14 },
     targetHead: { flexDirection: "row", alignItems: "center", gap: 12 },
     achievement: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 54 },

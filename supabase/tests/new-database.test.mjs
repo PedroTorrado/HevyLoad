@@ -1,6 +1,7 @@
 // Someone who sets HevyLoad up from nothing gets a database that works, and only their own data.
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
+import { readEvents } from "../../lib/plan-events.ts";
 import { PLAN_REQUEST } from "../../lib/plan-request.ts";
 import { newDatabase } from "./new-database.mjs";
 
@@ -72,8 +73,9 @@ test("every table has access rules, and nobody reads one without signing in", as
 
 test("the plan the app asks Claude for gives goals to work towards", async () => {
     const plan = JSON.parse(PLAN_REQUEST.slice(PLAN_REQUEST.indexOf("\n{\n"), PLAN_REQUEST.lastIndexOf("\n}\n") + 2));
-    const [program] = await as(first, `insert into calendar_programs (user_id, name, mode, start_date, duration_weeks, source_prompt, definition, event_name, event_date)
-        values ($1, $2, $3, $4, $5, '', $6, $7, $8) returning id`, [first, plan.name, plan.mode, plan.start_date, plan.duration_weeks, JSON.stringify(plan), plan.event.name, plan.event.date]);
+    const [program] = await as(first, `insert into calendar_programs (user_id, name, mode, start_date, duration_weeks, source_prompt, definition)
+        values ($1, $2, $3, $4, $5, '', $6) returning id`, [first, plan.name, plan.mode, plan.start_date, plan.duration_weeks, JSON.stringify(plan)]);
+    for (const event of readEvents(plan)) await as(first, "insert into calendar_program_events (program_id, name, event_date, location, category) values ($1, $2, $3, $4, $5)", [program.id, event.name, event.date, event.location, event.category]);
     for (const { date, mode, title, details } of plan.sessions) {
         await as(first, "insert into calendar_sessions (user_id, program_id, session_date, mode, title, details) values ($1, $2, $3, $4, $5, $6)", [first, program.id, date, mode, title, JSON.stringify(details)]);
     }
